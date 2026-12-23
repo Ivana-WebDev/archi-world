@@ -311,9 +311,12 @@ export class Kit {
   shell(prof, { n = 24, a0 = 0, a1 = TAU, inside = false, x = 0, z = 0, flute = 0 } = {}) {
     const S = prof.map((p, i) => { const a = prof[Math.max(0, i - 1)], b = prof[Math.min(prof.length - 1, i + 1)], dr = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dr, dy) || 1; return [dy / l, -dr / l]; }), g = inside ? -1 : 1;
     const P = (i, j) => { const a = a0 + (a1 - a0) * j / n, r = prof[i][0] * (flute && j % 2 ? 1 - flute : 1); return [x + r * Math.sin(a), prof[i][1], z + r * Math.cos(a)]; }, N = (i, j) => { const a = a0 + (a1 - a0) * j / n; return [g * S[i][0] * Math.sin(a), g * S[i][1], g * S[i][0] * Math.cos(a)]; };
+    // Texture follows the surface: around the axis, then along the profile.
+    const rr = Math.max(...prof.map(p => p[0])), along = [0]; for (let i = 1; i < prof.length; i++) along.push(along[i - 1] + Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1])); const T = (i, j) => [g * (a0 + (a1 - a0) * j / n) * rr, prof[0][1] + along[i]];
     for (let i = 0; i < prof.length - 1; i++) for (let j = 0; j < n; j++) {
+      const level = Math.abs(prof[i + 1][1] - prof[i][1]) < .05 * Math.abs(prof[i + 1][0] - prof[i][0]);
       let q = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]]; if (prof[i][0] < 1e-4) q = [q[0], q[2], q[3]]; else if (prof[i + 1][0] < 1e-4) q = [q[0], q[1], q[2]]; if (inside) q.reverse();
-      this.face(q.map(e => P(...e)), flute ? null : q.map(e => N(...e)));
+      this.face(q.map(e => P(...e)), flute ? null : q.map(e => N(...e)), level ? null : q.map(e => T(...e)));
     }
     return this;
   }
@@ -359,7 +362,7 @@ export class Kit {
   slab(x0, z0, x1, z1, y1, y0 = 0) { this.box(x0, y0, z0, x1, y1, z1, y0 <= 0 ? 'd' : ''); this.solid(x0, z0, x1, z1, y1, { y0: y0 <= 0 ? -1 : y0, light: false }); return this.floor(x0, z0, x1, z1, y1); }
   // Stairs climbing toward -z: foot at z = 0, top at z = -run.
   stairs(x0, x1, y0, y1, run, { side = false } = {}) {
-    const n = Math.max(1, Math.round((y1 - y0) / .17)), r = run / n, h = (y1 - y0) / n; for (let i = 0; i < n; i++) this.box(x0, y0 - (i ? 0 : .05), -run, x1, y0 + h * (i + 1), -r * i, 'db');
+    const n = Math.max(1, Math.round((y1 - y0) / .17)), r = run / n, h = (y1 - y0) / n; const c = this.c; for (let i = 0; i < n; i++) { this.c = c.clone().multiplyScalar(i % 2 ? .86 : 1); this.box(x0, y0 - (i ? 0 : .05), -run, x1, y0 + h * (i + 1), -r * i, 'db'); } this.c = c;
     if (side) this.both(s => 0); this.floor(x0, -run - .05, x1, .1, y1, y0); return this;
   }
   lamp(x, y, z, p = 1) { if (this.inDef) { const v = new V(x, y, z).applyMatrix4(this.m); this.lamps.push([v.x, v.y, v.z, p]); return this; } const v = new V(x, y, z).applyMatrix4(this.m); this.lamps.push([v.x, v.y, v.z, p]); return this; }
