@@ -32,7 +32,7 @@ describe('every style opens, draws and leaves nothing behind', { concurrency: 3 
 
 describe('using it', { concurrency: 3 }, () => {
   test('pick a style on the menu, walk, bump into a wall, fly, land', { timeout: 200000 }, async () => {
-    const { page, errors, close } = await open(); assert.equal(await page.locator('.era').count(), 16); assert.ok(await page.locator('#hud').isHidden());
+    const { page, errors, close } = await open(); assert.equal(await page.locator('.era[data-id]').count(), 16); assert.ok(await page.locator('#hud').isHidden());
     await page.locator('.era[data-id=romanesque]').click(); await page.waitForFunction(() => archi.live && !archi.busy, null, { timeout: 60000 }); assert.equal(new URL(page.url()).hash, '#romanesque');
     const a = await pos(page); await page.keyboard.down('KeyW'); await pass(page, 2); await page.keyboard.up('KeyW'); const b = await pos(page); assert.ok(Math.hypot(b[0] - a[0], b[2] - a[2]) > 3, 'walks');
     const wall = await page.evaluate(() => { const s = archi.world.solids.find(s => !s.round && !s.poly && s.y0 < .5 && s.y1 > 4 && s.x1 - s.x0 > 6 && Math.hypot((s.x0 + s.x1) / 2, s.z1 + 4) < 130 && !archi.ctl.over((s.x0 + s.x1) / 2, s.z1 + 1.5, .5).length), x = (s.x0 + s.x1) / 2; archi.ctl.place([x, 2, s.z1 + 1.5], [x, 2, s.z0]); return s.z1; });
@@ -44,6 +44,13 @@ describe('using it', { concurrency: 3 }, () => {
     const { page, errors, close } = await open('#gothic'), info = page.locator('#info'); assert.ok(await info.isVisible()); const text = await info.innerText(); for (const w of [/materials/i, /born from/i, /artists and architects/i, /how to recognise/i, /great buildings/i, /Chartres/]) assert.match(text, w);
     await page.locator('#info [data-close]').click(); assert.ok(await info.isHidden()); await page.locator('#next').click(); await page.waitForFunction(() => archi.meta.id === 'renaissance' && !archi.busy, null, { timeout: 60000 }); assert.ok(await info.isHidden(), 'stays hidden in the next style');
     await page.keyboard.press('KeyI'); assert.ok(await info.isVisible()); assert.match(await info.innerText(), /Renaissance/); await page.keyboard.press('KeyI'); assert.ok(await info.isHidden()); await page.reload(); await page.waitForFunction(() => window.archi?.ready, null, { timeout: 90000 }); assert.ok(await info.isHidden(), 'stays hidden after a reload'); assert.deepEqual(errors, []); await close();
+  });
+  test('the future shows three closed doors and leads back', { timeout: 200000 }, async () => {
+    const { page, errors, close } = await open(), room = page.locator('#future'), shown = on => page.waitForFunction(on => getComputedStyle(document.querySelector('#future')).visibility === (on ? 'visible' : 'hidden'), on, { timeout: 8000 });
+    assert.match(await page.locator('#cover').innerText(), /Done by Ivana Beshlikj Zdravkovska with Claude - 2026/); await page.locator('#ahead').click(); await shown(true); assert.equal(new URL(page.url()).hash, '#future'); assert.equal(await page.locator('.door').count(), 3);
+    const said = new Set(); for (const i of [0, 1, 2]) { await page.locator('.door').nth(i).click(); assert.equal(await page.locator('.door[aria-pressed=true]').count(), 1); said.add(await page.locator('#whisper').innerText()); } assert.equal(said.size, 3);
+    await page.keyboard.press('Escape'); await shown(false); assert.equal(new URL(page.url()).hash, ''); await page.locator('.beyond').click(); await shown(true); await page.locator('#return').click(); await shown(false); await page.locator('.era[data-id=ancient]').click(); await page.waitForFunction(() => archi.live && !archi.busy, null, { timeout: 60000 }); assert.ok(await room.isHidden()); assert.deepEqual(errors, []); await close();
+    const direct = await open('#future'); assert.ok(await direct.page.locator('#future').isVisible()); await direct.close();
   });
   test('works on a phone', { timeout: 200000 }, async () => {
     const { page, errors, close } = await open('#modernism', { size: [390, 780], hasTouch: true, isMobile: true }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out sideways');

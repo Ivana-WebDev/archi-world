@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { STYLES, load as loadStyle } from './styles/index.js';
 import { FACTS } from './styles/facts.js';
+import { future } from './future.js';
 import { Sky, U, inRoom } from './light.js';
 import { World, construct, LIMITS } from './world.js';
 import { Birds } from './nature.js';
@@ -46,14 +47,15 @@ async function enter(id, { quiet = false } = {}) {
   $('veil').classList.remove('on'); busy = false;
 }
 const neighbour = d => { const i = STYLES.indexOf(meta), n = STYLES[(i + d + STYLES.length) % STYLES.length]; startSound(); return enter(n.id); };
-$('line').innerHTML = STYLES.map(s => `<button class="era" data-id="${s.id}" style="--accent:${s.accent};background:${s.plate}"><img src="thumbs/${s.id}.jpg" alt="" loading="lazy" width="432" height="270"><b style="font-family:'${s.font}',serif">${s.name}</b><span>${s.years}</span></button>`).join('');
+$('line').innerHTML = STYLES.map(s => `<button class="era" data-id="${s.id}" style="--accent:${s.accent};background:${s.plate}"><img src="thumbs/${s.id}.jpg" alt="" loading="lazy" width="432" height="270"><b style="font-family:'${s.font}',serif">${s.name}</b><span>${s.years}</span></button>`).join('') + '<button class="era beyond"><i></i><b>And then?</b><span>Look into the future</span></button>';
+const ahead = future({ root: $('future'), cover: $('cover'), onOpen: () => history.replaceState(null, '', '#future'), onClose: () => history.replaceState(null, '', live ? '#' + meta.id : location.pathname + location.search) }); $('ahead').onclick = () => ahead.show(true);
 const startSound = () => { if (saved('sound') !== '0' && !sound.on) setSound(true); };
-$('line').addEventListener('click', e => { const b = e.target.closest('.era'); if (b) { startSound(); enter(b.dataset.id); } });
+$('line').addEventListener('click', e => { const b = e.target.closest('.era'); if (b?.dataset.id) { startSound(); enter(b.dataset.id); } else if (b) ahead.show(true); });
 $('line').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const all = [...$('line').children], n = all[all.indexOf(document.activeElement) + d]; if (n) { e.preventDefault(); n.focus(); n.scrollIntoView({ inline: 'center', block: 'nearest' }); } });
 $('line').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('line').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 const menu = on => { $('cover').classList.toggle('gone', !on); $('hud').hidden = on; ctl.enabled = !on; ctl.keys.clear(); if (on) { panel(null); for (const b of $('line').children) b.setAttribute('aria-current', b.dataset.id === meta?.id); const c = $('line').querySelector('[aria-current=true]'); c?.scrollIntoView({ inline: 'center', block: 'nearest' }); c?.focus({ preventScroll: true }); } else view.focus(); };
 $('b-styles').onclick = () => menu(true); $('back').onclick = () => menu(false); $('prev').onclick = () => neighbour(-1); $('next').onclick = () => neighbour(1);
-addEventListener('hashchange', () => { const id = location.hash.slice(1); if (STYLES.some(s => s.id === id) && id !== meta?.id) enter(id); });
+addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id === 'future') { if (live) menu(true); return ahead.show(true); } if (STYLES.some(s => s.id === id) && (id !== meta?.id || !live)) { ahead.show(false); enter(id); } });
 
 // ---------- panels ----------
 let noteT; const note = (s, ms = 9000) => { $('note').textContent = s; $('note').classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => $('note').classList.remove('on'), ms); };
@@ -100,8 +102,8 @@ function step(dt) {
   world.update(dt, p); crowd?.update(dt, t, p); if (birds?.update(dt, t, p, sky.night)) sound.flutter(); if (live && ctl.stepped) sound.step(inside ? 1 : .3); sound.update(p, fwd, { night: sky.night, inside, height: p.y, drone: ctl.fly ? 1 + Math.min(1.5, Math.hypot(ctl.vel.x, ctl.vel.z) / 22) : 0 }); if (!$('map').hidden && frame % 6 === 0) drawMap();
 }
 const draw = () => level === 'high' && composer ? composer.render() : renderer.render(scene, cam), render = () => { if (level === 'high' || frame % (level === 'low' ? 3 : 2) === 0) renderer.shadowMap.needsUpdate = true; draw(); };
-function loop(now) { const raw = (now - last) / 1000; last = now; if (busy || document.hidden) return; frame++; step(Math.min(.05, raw)); render(); if (mode === 'auto' && frame > 60 && raw < .5) { slow = slow * .96 + (raw > .03 ? .04 : 0); if (slow > .7) { slow = 0; frame = 1; if (ratio > .85) { ratio = Math.max(.8, ratio * .82); size(); } else if (level !== 'low') setQuality('low').then(() => { ratio = .85; size(); }); else if (ratio > .6) { ratio = .6; size(); } } } }
+function loop(now) { const raw = (now - last) / 1000; last = now; if (busy || document.hidden || ahead.open) return; frame++; step(Math.min(.05, raw)); render(); if (mode === 'auto' && frame > 60 && raw < .5) { slow = slow * .96 + (raw > .03 ? .04 : 0); if (slow > .7) { slow = 0; frame = 1; if (ratio > .85) { ratio = Math.max(.8, ratio * .82); size(); } else if (level !== 'low') setQuality('low').then(() => { ratio = .85; size(); }); else if (ratio > .6) { ratio = .6; size(); } } } }
 view.addEventListener('webglcontextlost', e => { e.preventDefault(); $('v-name').textContent = 'The graphics card reset'; $('v-years').textContent = 'Reload the page to continue.'; $('veil').classList.add('on'); });
 
 window.archi = { cam, ctl, step, render: () => { renderer.shadowMap.needsUpdate = true; draw(); }, setHour, setQuality, scene, renderer, sky, go, enter, setFly, STYLES, hold: () => renderer.setAnimationLoop(null), get world() { return world; }, get style() { return style; }, get meta() { return meta; }, get crowd() { return crowd; }, get busy() { return busy; }, get live() { return live; } };
-await setQuality(level); const want = location.hash.slice(1), deep = STYLES.some(s => s.id === want); if (!deep) await enter(STYLES.some(s => s.id === saved('style')) ? saved('style') : 'renaissance', { quiet: true }); if (!new URLSearchParams(location.search).has('hold')) renderer.setAnimationLoop(loop); if (deep) await enter(want); window.archi.ready = true;
+await setQuality(level); const want = location.hash.slice(1), deep = STYLES.some(s => s.id === want); if (!deep) await enter(STYLES.some(s => s.id === saved('style')) ? saved('style') : 'renaissance', { quiet: true }); if (!new URLSearchParams(location.search).has('hold')) renderer.setAnimationLoop(loop); if (deep) await enter(want); if (want === 'future') ahead.show(true); window.archi.ready = true;

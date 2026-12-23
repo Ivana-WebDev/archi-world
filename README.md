@@ -8,6 +8,8 @@ Every world has its everyday streets and, around them, three or four grand publi
 
 Each style has an info panel: about, how to recognise it, preferred materials, the context it was born from, artists and architects, great buildings with place and date, how it was built, words to know and what it left behind. It can be hidden, and stays hidden until you ask for it again.
 
+The starting page also has a door out of history: "Look into the future" leads to three closed doors. The worlds behind them are not built yet. Their text is in `index.html` and `js/future.js`, and `#future` opens the page directly.
+
 ## Run it
 
 There is no build step. You need Node 20 or newer, and a browser with WebGL 2.
@@ -47,6 +49,7 @@ Everything you see is made by code: there are no 3D models, photos or recordings
 | File | Job |
 | --- | --- |
 | `js/main.js` | Menu, panels, time of day, frame loop |
+| `js/future.js` | The three closed doors past the last age |
 | `js/kit.js` | Geometry tools: boxes, vaults, columns, what is solid, what can be stood on |
 | `js/parts.js` | Larger pieces that styles share: colonnades, domes, houses, fountains |
 | `js/world.js` | Turns a style into meshes, and bakes its light |
