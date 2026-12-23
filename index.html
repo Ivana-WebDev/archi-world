@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Archi World</title>
+<meta name="claude:search" content="A walkable 3D world of architecture. Choose one of sixteen styles, from ancient temples through Gothic, Baroque and Brutalism to today, and the whole place around you changes to match: buildings, gardens, people, light and sound. Walk the streets or fly a drone, change the time of day, and read a short note on each style. An architecture history walking simulator in the browser, generated in code.">
+<meta name="description" content="Walk or fly through sixteen ages of architecture, built entirely in code.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23232a3a'/%3E%3Cpath d='M5 27V16a5 5 0 0 1 10 0v11zM18 27V9h9v18z' fill='%23f0c987'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D world. Use W A S D to move and drag to look around."></canvas>
+
+<div id="hud" hidden>
+  <header id="title"><h2 id="s-name"></h2><p id="s-years"></p></header>
+  <nav aria-label="Controls">
+    <button id="b-styles" title="Choose a style (T)">Styles</button>
+    <button id="b-info" aria-expanded="false" title="About this style (I)">Info</button>
+    <button id="b-fly" aria-pressed="false" title="Fly or walk (F)">Fly</button>
+    <button id="b-map" aria-expanded="false" title="Map and places (M)">Places</button>
+    <button id="b-sound" aria-pressed="false" title="Sound (N)">Sound off</button>
+    <button id="b-more" aria-expanded="false" title="Settings and keys (H)">Options</button>
+  </nav>
+  <div id="clock"><button id="prev" aria-label="Earlier style">‹</button><label for="hour"><output id="time" for="hour">12:00</output></label><input id="hour" type="range" min="4" max="24" step="0.05" value="12" aria-label="Time of day"><button id="next" aria-label="Later style">›</button></div>
+  <div id="stick" aria-hidden="true"><i></i></div>
+  <div id="lift" role="group" aria-label="Height"><output id="meters" for="alt">0 m</output><button id="up" aria-label="Go up">Up</button><input id="alt" type="range" min="2" max="180" step="1" value="20" aria-label="Height in metres" aria-orientation="vertical"><button id="down" aria-label="Go down">Down</button></div>
+  <p id="note" role="status"></p>
+</div>
+
+<aside id="info" hidden aria-labelledby="i-name"><button class="x" data-close aria-label="Hide info">×</button><h2 id="i-name"></h2><p id="i-years"></p><p id="i-about"></p><h3>Preferred materials</h3><ul id="i-materials"></ul><h3>Born from</h3><p id="i-context"></p><h3>Artists and architects</h3><ul id="i-people"></ul></aside>
+<aside id="map" hidden aria-label="Map and places"><button class="x" data-close aria-label="Close places">×</button><canvas id="plan" width="560" height="560"></canvas><div id="places"></div></aside>
+<aside id="more" hidden aria-label="Options"><button class="x" data-close aria-label="Close options">×</button>
+  <label for="quality">Picture quality</label>
+  <select id="quality"><option value="auto">Automatic</option><option value="low">Light, for older machines</option><option value="mid">Standard</option><option value="high">High, with soft shading and glow</option></select>
+  <label class="row"><input type="checkbox" id="flow"> Let the day pass by itself</label>
+  <dl><dt>W A S D</dt><dd>Move</dd><dt>Drag</dt><dd>Look around (double-click to lock the mouse, Esc to free it)</dd><dt>Shift</dt><dd>Go faster</dd><dt>F</dt><dd>Take off or land the drone</dd><dt>E, Q</dt><dd>Drone up and down</dd><dt>I</dt><dd>Show or hide the info</dd><dt>T</dt><dd>Choose a style</dd><dt>[ and ]</dt><dd>Earlier or later style</dd><dt>1 to 9</dt><dd>Go to a place</dd><dt>P</dt><dd>Hide everything for a photo</dd></dl>
+</aside>
+
+<section id="cover" aria-label="Choose a style">
+  <div id="intro"><h1>Archi World</h1><p>Walk or fly through sixteen ages of architecture. Pick one and the whole place becomes it.</p></div>
+  <div id="line"></div>
+  <button id="back" hidden>Back to the world</button>
+</section>
+<div id="veil" aria-live="polite"><div><strong id="v-name"></strong><span id="v-years"></span><i id="bar"><b></b></i></div></div>
+<script type="module" src="js/main.js"></script>
+<noscript>This world needs JavaScript and WebGL 2.</noscript>
+</body>
+</html>

@@ -1,0 +1,46 @@
+// Turns one style into a living world: runs its builder, uploads the meshes, bakes the light and cleans up afterwards.
+import * as THREE from 'three';
+import { Kit, rng } from './kit.js';
+import { material, bakeLight, setRooms, NO_SHADOW, MATERIALS } from './light.js';
+
+export const LIMITS = { walk: 140, fly: 300 };
+const smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+const wave = (x, z, s) => Math.sin(x * .013 + s) * Math.cos(z * .011 + s * 2) * .5 + Math.sin(x * .031 + z * .017 + s * 3) * .25 + Math.sin(z * .043 - x * .021 + s) * .13 + .4;
+
+// The lie of the land: flat in the middle, rising into hills or falling into water outside.
+export function landform({ flat = 165, amp = 0, seed = 1, sea = null, seaDepth = 7, shape = null } = {}) {
+  return (x, z) => { const r = Math.hypot(x, z); let h = amp ? Math.max(0, wave(x, z, seed)) * amp * smooth(flat, flat + 190, r) : 0; if (shape) h = shape(x, z, h, smooth); if (sea) { const s = sea(x, z); if (s > 0) h = h * (1 - smooth(0, 14, s)) - seaDepth * smooth(0, 14, s); } return h; };
+}
+const LINES = (() => { const a = []; for (let v = -160; v <= 160; v += 4) a.push(v); let s = 6, v = 160; while (v < 1400) { v += s; s *= 1.22; a.push(v); a.unshift(-v); } return a; })();
+function land(k, style) {
+  const { ground = () => ['grass', '#8a9a55'], cuts = [] } = style, n = LINES.length, H = LINES.map(z => LINES.map(x => k.H(x, z)));
+  for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const x0 = LINES[i], x1 = LINES[i + 1], z0 = LINES[j], z1 = LINES[j + 1], cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; if (cuts.some(c => cx > c[0] && cx < c[2] && cz > c[1] && cz < c[3])) continue;
+    const N = (x, z) => { const e = 3; return [k.H(x - e, z) - k.H(x + e, z), 2 * e, k.H(x, z - e) - k.H(x, z + e)]; }, [m, t] = ground(cx, cz); k.mat(m, t); k.face([[x0, H[j + 1][i], z1], [x1, H[j + 1][i + 1], z1], [x1, H[j][i + 1], z0], [x0, H[j][i], z0]], [N(x0, z1), N(x1, z1), N(x1, z0), N(x0, z0)]); }
+}
+// Pure geometry, no graphics card needed: the tests run this for every style.
+export function construct(style) {
+  const k = new Kit(); k.R = rng(style.seed ?? 11); k.H = landform(style.land); k.zone('land'); land(k, style); if (style.water) { const { y = -1.4, tint = '#3d7280', size = 1400 } = style.water; k.mat('water', tint).face([[-size, y, size], [size, y, size], [size, y, -size], [-size, y, -size]]); }
+  k.zone('main'); k.mat('stone', '#ffffff'); style.build(k); return k;
+}
+function geometry(b) { const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', b.p, 3], ['normal', b.n, 3], ['uv', b.u, 2], ['color', b.c, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); return g; }
+const casts = (n, zone) => zone !== 'land' && !NO_SHADOW.test(n);
+
+export class World {
+  constructor(scene, style, k = construct(style)) {
+    Object.assign(this, { scene, style, group: new THREE.Group(), near: [], movers: [], tris: 0, calls: 0, solids: k.solids, floors: k.floors, H: k.H, rooms: k.rooms, seats: k.seats, lamps: k.lamps, scale: 1, at: new THREE.Vector3(1e9, 0, 0) });
+    for (const [zn, mats] of Object.entries(k.zones)) for (const [mn, b] of Object.entries(mats)) { const m = new THREE.Mesh(geometry(b), material(mn)); m.name = zn + ':' + mn; m.castShadow = casts(mn, zn); m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m); this.tris += b.p.length / 9; this.calls++; mats[mn] = null; }
+    for (const d of k.defs.values()) { if (!d.puts.length) continue; const n = d.puts.length, M = new Float32Array(n * 16), C = new Float32Array(n * 3), G = new Float32Array(n * 3), white = [1, 1, 1]; d.puts.forEach((p, i) => { p.m.toArray(M, i * 16); (p.tint ? [p.tint.r, p.tint.g, p.tint.b] : white).forEach((v, j) => { C[i * 3 + j] = v; }); G[i * 3] = p.r; G[i * 3 + 1] = .4 + .6 * ((p.r * 97) % 1); G[i * 3 + 2] = 1; });
+      const mAttr = new THREE.InstancedBufferAttribute(M, 16), cAttr = new THREE.InstancedBufferAttribute(C, 3), gAttr = new THREE.InstancedBufferAttribute(G, 3), meshes = [];
+      for (const [mn, b] of Object.entries(d.zone)) { const m = new THREE.InstancedMesh(geometry(b), material(mn), 1); m.instanceMatrix = mAttr; m.instanceColor = mn === 'glass' ? gAttr : cAttr; m.count = n; m.name = d.name + ':' + mn; m.castShadow = casts(mn); m.receiveShadow = true; this.group.add(m); meshes.push(m); this.calls++; m.computeBoundingSphere(); }
+      if (d.near) this.near.push({ d, meshes, mAttr, cAttr, gAttr, M: M.slice(), C: C.slice(), G: G.slice(), n }); this.tris += d.tris * n; }
+    for (const v of k.movers) { const d = k.defs.get(v.name), g = new THREE.Group(); for (const [mn, b] of Object.entries(d.zone)) { const m = new THREE.Mesh(geometry(b), material(mn)); m.castShadow = casts(mn); m.receiveShadow = true; g.add(m); this.calls++; } const L = [0], P = v.loop ? [...v.path, v.path[0]] : v.path; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + P[i].distanceTo(P[i - 1])); this.movers.push({ ...v, g, P, L, s: v.offset * L.at(-1) }); this.group.add(g); }
+    scene.add(this.group); setRooms(k.rooms); bakeLight(k.solids, k.lamps); this.update(0, new THREE.Vector3(), true);
+  }
+  update(dt, p, force) {
+    for (const v of this.movers) { const T = v.L.at(-1); v.s += v.speed * dt; let s = v.loop ? v.s % T : T - Math.abs(T - v.s % (2 * T)), back = !v.loop && v.s % (2 * T) > T, i = 1; while (i < v.L.length - 1 && v.L[i] < s) i++; const a = v.P[i - 1], b = v.P[i], t = (s - v.L[i - 1]) / (v.L[i] - v.L[i - 1] || 1); v.g.position.lerpVectors(a, b, t); if (v.bob) v.g.position.y += Math.sin(v.s * .7 / Math.max(.3, v.speed) + v.offset * 9) * v.bob; const want = Math.atan2(b.x - a.x, b.z - a.z) + (back && v.turn ? Math.PI : 0), da = ((want - (v.a ?? want) + Math.PI * 3) % (Math.PI * 2)) - Math.PI; v.a = (v.a ?? want) + da * Math.min(1, dt * 2.5); v.g.rotation.y = v.a; }
+    if (!force && this.at.distanceTo(p) < 7) return; this.at.copy(p); // small things are only drawn close to you
+    for (const e of this.near) { const r = e.d.near * this.scale; let n = 0; for (let i = 0; i < e.n; i++) { if (Math.hypot(e.M[i * 16 + 12] - p.x, e.M[i * 16 + 13] - p.y, e.M[i * 16 + 14] - p.z) > r) continue; e.mAttr.array.set(e.M.subarray(i * 16, i * 16 + 16), n * 16); e.cAttr.array.set(e.C.subarray(i * 3, i * 3 + 3), n * 3); e.gAttr.array.set(e.G.subarray(i * 3, i * 3 + 3), n * 3); n++; } for (const a of [e.mAttr, e.cAttr, e.gAttr]) a.needsUpdate = true; for (const m of e.meshes) { m.count = n; m.visible = n > 0; } }
+  }
+  dispose() { this.scene.remove(this.group); this.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); } }); }
+}
+export { MATERIALS };

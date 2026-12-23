@@ -1,0 +1,15 @@
+{
+  "name": "archi-world",
+  "version": "1.0.0",
+  "description": "Walk or fly through sixteen ages of architecture in the browser",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/unit.test.mjs",
+    "test:e2e": "node --test tests/e2e.test.mjs",
+    "thumbs": "node tools/thumbs.mjs"
+  },
+  "devDependencies": { "playwright": "^1.63.0", "three": "0.187.0" },
+  "license": "UNLICENSED"
+}
