@@ -6,7 +6,7 @@ Ancient · Classical · Byzantine · Islamic · Romanesque · Gothic · Renaissa
 
 Every world has its everyday streets and, around them, three or four grand public buildings of the age: palaces, theatres, stations, libraries, stadiums, great domes. Several can be entered.
 
-You wake up at home. Each world has two houses to walk into, a home and a workshop, furnished in the style of the age. Three people of the time are waiting to talk, most of them its best known architects and artists, and real works of art hang and stand in the rooms. Walk up to a person, a work or a famous interior and press E, or click it: the view moves in and a panel tells you why it matters. The conversations are imagined, based on what is known about each person. The works are redrawn and remodelled in code, so small details differ from the originals.
+You wake up at home. Each world has two houses to walk into, a home and a workshop, furnished in the style of the age. Five people of the time are waiting to talk, most of them its best known architects and artists, and real works of art hang and stand in the rooms. Walk up to a person, a work or a famous interior and press E, or click it: the view moves in and a panel tells you why it matters. The conversations are imagined, based on what is known about each person. The works are redrawn and remodelled in code, so small details differ from the originals.
 
 Each style has an info panel: about, how to recognise it, preferred materials, the context it was born from, artists and architects, great buildings with place and date, how it was built, words to know and what it left behind. It can be hidden, and stays hidden until you ask for it again.
 
@@ -64,6 +64,7 @@ Everything you see is made by code: there are no 3D models, photos or recordings
 | `js/styles/*.js` | One file for each style: its centre, mood, sound and crowd |
 | `js/grand/*.js` | One file for each style: its grand public buildings and street décor |
 | `js/life/<id>.js` | One file for each style: its two homes, its people and what they say, its works of art |
+| `js/life/more.js` | Two more people for each style |
 | `js/life/views.js` | Famous rooms inside the public buildings, with their text |
 | `js/home.js`, `js/furnish.js` | Shell of a house you can enter, and the furniture |
 | `js/paint.js`, `js/sculpt.js`, `js/clay.js` | The pictures, the objects and statues, and the tool that models soft shapes |
@@ -75,7 +76,7 @@ Everything you see is made by code: there are no 3D models, photos or recordings
 1. Add an entry to `js/styles/index.js`: name, years, colours, font and the info text. Add the longer read to `js/styles/facts.js`.
 2. Write `js/styles/<id>.js`. It exports the mood, sound, crowd, eight places and a `build(k)` function. The shortest existing style is a good one to copy.
 3. Write `js/grand/<id>.js` with the grand buildings, their avenues, places and décor.
-4. Write `js/life/<id>.js` with two homes, three people and the art, and add a famous room to `js/life/views.js`.
+4. Write `js/life/<id>.js` with two homes, three people and the art, two more people in `js/life/more.js`, and add a famous room to `js/life/views.js`.
 5. Run `npm run thumbs <id>` for its menu picture.
 6. Add its name to the list in `tests/unit.test.mjs` and run the tests.
 
