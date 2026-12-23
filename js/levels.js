@@ -1,7 +1,8 @@
 // A city on several levels: curved skins, ring streets in the air, bridges, flights of stairs and lifts.
+import { Vector3 } from 'three';
 import { TAU } from './parts.js';
 
-export const WHITE = ['paint', '#f3f4f2'], SHELL = ['gloss', '#eef1f1'], PAVE = ['terrazzo', '#f4f1ea'], GLOW = ['led', '#bfeaf4'];
+export const WHITE = ['paint', '#f3f4f2'], SHELL = ['gloss', '#eef1f1'], PAVE = ['smooth', '#f3ede2'], GLOW = ['led', '#bfeaf4'];
 const ring = r => { const [y, rx, rz = rx, rot = 0, ox = 0, oz = 0] = r; return { y, rx, rz, rot, ox, oz }; };
 const spot = (r, a, e) => { const s = Math.sin(a), c = Math.cos(a), p = 2 / e, x = r.rx * Math.sign(s) * Math.abs(s) ** p, z = r.rz * Math.sign(c) * Math.abs(c) ** p, S = Math.sin(r.rot), C = Math.cos(r.rot); return [r.ox + x * C + z * S, r.y, r.oz - x * S + z * C]; };
 // A closed skin through a list of rings [y, rx, rz, turn, shift x, shift z]. e: 2 is an ellipse, 4 a soft square.
@@ -36,9 +37,9 @@ export function arcRail(k, r, a0, a1, y) {
   k.mat('steel', '#dfe4e6').tube(Array.from({ length: n + 1 }, (_, i) => P(r, A(i), y + 1.03)), .035, 5);
 }
 // A street that runs in a circle in the air. Gaps in its rails are [angle, half width in metres].
-export function ringStreet(k, r0, r1, y, { inner = [], outer = [], n = 72, t = .8, pave = PAVE } = {}) {
+export function ringStreet(k, r0, r1, y, { inner = [], outer = [], n = 72, t = .8, pave = PAVE, edge = WHITE } = {}) {
   const P = (r, a, h) => [Math.sin(a) * r, h, Math.cos(a) * r], m = (r0 + r1) / 2, A = i => i / n * TAU;
-  for (let i = 0; i < n; i++) { const a = A(i), b = A(i + 1), strip = (p, q) => k.face([P(p[0], a, p[1]), P(q[0], a, q[1]), P(q[0], b, q[1]), P(p[0], b, p[1])]); k.mat(...pave); strip([r0, y], [r1, y]); k.mat(...WHITE); strip([r1, y], [r1, y - .3]); strip([r1, y - .3], [m, y - t]); strip([m, y - t], [r0, y - .3]); strip([r0, y - .3], [r0, y]); k.mat(...GLOW); strip([r1 - .5, y - .37], [r1 - .62, y - .4]); strip([r0 + .62, y - .4], [r0 + .5, y - .37]);
+  for (let i = 0; i < n; i++) { const a = A(i), b = A(i + 1), strip = (p, q) => k.face([P(p[0], a, p[1]), P(q[0], a, q[1]), P(q[0], b, q[1]), P(p[0], b, p[1])]); k.mat(...pave); strip([r0, y], [r1, y]); k.mat(...edge); strip([r1, y], [r1, y - .3]); strip([r1, y - .3], [m, y - t]); strip([m, y - t], [r0, y - .3]); strip([r0, y - .3], [r0, y]); k.mat(...GLOW); strip([r1 - .5, y - .37], [r1 - .62, y - .4]); strip([r0 + .62, y - .4], [r0 + .5, y - .37]);
     const q = [[r0, a], [r1, a], [r1, b], [r0, b]].map(([r, s]) => [Math.sin(s) * r, Math.cos(s) * r]); k.solidPoly(q, y, { y0: y - t, light: false }); k.addFloor({ poly: q.map(p => [p[0], p[1], y]) }); }
   for (const [r, gaps] of [[r0 + .12, inner], [r1 - .12, outer]]) { const g = gaps.map(([a, w]) => [((a % TAU) + TAU) % TAU, w / r]).sort((a, b) => a[0] - b[0]); if (!g.length) { arcRail(k, r, 0, TAU, y); continue; } g.forEach(([a, w], i) => { const [b, v] = g[(i + 1) % g.length], e = (i === g.length - 1 ? b + TAU : b) - v; if (e > a + w) arcRail(k, r, a + w, e, y); }); }
   return k;
@@ -64,7 +65,7 @@ export function lift(k, x, z, ry, levels, { r = 1.7, top = 60, name = 'pl-lift' 
     for (const [y] of levels) { k.mat(...PAVE); lid(k, [y + .02, r + .1]); k.mat(...GLOW); skin(k, [[y + .035, r + .1], [y + .036, r - .08]], { n: 28 }); k.mat(...SHELL); skin(k, [[y + 3, r + .16], [y + 3, r + .4], [y + 3.3, r + .4], [y + 3.3, r + .16], [y + 3, r + .16]], { n: 28 }); k.mat(...GLOW); skin(k, [[y + 3.1, r + .41], [y + 3.2, r + .41]], { n: 28 }); k.disc(0, 0, r + .1, y + .02); }
     k.mat(...SHELL); skin(k, [[top - 3, r + .3], [top, r + .5], [top + 2, r * .6], [top + 9, .06], [top + 10, 0]], { n: 20 }); }); k.put(name, x, 0, z, ry);
   k.def('pl-plate', k => { k.mat('led', '#8fe4f6'); skin(k, [[.03, r - .1], [.1, r - .12]], { n: 28 }); lid(k, [.1, r - .12]); k.mat('holo', '#8fe4f6'); skin(k, [[.1, r - .15], [1.1, r - .15]], { n: 28 }); });
-  k.lifts.push({ x, z, r, levels: levels.map(l => l[0]), names: levels.map(l => l[1]), y: levels[0][0], plate: 'pl-plate' }); return k;
+  const c = new Vector3(x, 0, z).applyMatrix4(k.m); k.lifts.push({ x: c.x, z: c.z, r, levels: levels.map(l => l[0]), names: levels.map(l => l[1]), y: levels[0][0], plate: 'pl-plate' }); return k;
 }
 // The Earth, or another ball that wears a map.
 export function globe(k, x, y, z, r, mat = 'earth', n = 40, m = 22) { return k.keep(() => { k.mat(mat, '#ffffff'); const P = (i, j) => { const a = i / n * TAU, b = (j / m - .5) * Math.PI; return [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]; }; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { let q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]; if (!j) q = [q[0], q[2], q[3]]; else if (j === m - 1) q = q.slice(0, 3); k.face(q.map(c => { const p = P(...c); return [x + p[0] * r, y + p[1] * r, z + p[2] * r]; }), q.map(c => P(...c)), q.map(([a, b]) => [a / n, b / m])); } }); }

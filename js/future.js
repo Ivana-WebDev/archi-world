@@ -1,12 +1,13 @@
-// The way past the last age: a white, undrawn place with three doors. A door opens once its world is in FUTURES (js/styles/index.js).
+// The way past the last age: a white, undrawn place with four doors. A door opens once its world is in FUTURES (js/styles/index.js).
 const CLOSED = [
   'You lay your hand on it. The door is warm, as if someone on the other side had just done the same.',
   'There is no lock and no handle. Something behind it is humming, and it stops when you lean in to listen.',
   'There are footprints in the dust. All of them come out. None of them go in.',
+  'Someone has counted the doors in chalk on the wall, and has stopped at three. The chalk is still fresh.',
 ];
 // What an open door lets through. The world is named only once it has been touched.
-const OPEN = { conformism: 'It opens at once, as doors in shops do. Warm air, a jingle, and a grey light that comes from nowhere. Someone has written on the frame: “Mind the bench.”', biotech: 'There is no handle, only a warm hollow where a hand fits. You smell rain, and hear bees and far away a flute. Then the door does not open. It unfolds.' };
-const NAMES = ['The first door', 'The second door', 'The third door'], WAIT = 'It gives a hand’s width, and no more. Not yet.';
+const OPEN = { conformism: 'It opens at once, as doors in shops do. Warm air, a jingle, and a grey light that comes from nowhere. Someone has written on the frame: “Mind the bench.”', biotech: 'There is no handle, only a warm hollow where a hand fits. You smell rain, and hear bees and far away a flute. Then the door does not open. It unfolds.', planetarism: 'It opens before you touch it, as if it had been expecting you. Cool, clean air, and many voices, all of them calm. A long way up, something bright is leaving for another sun.' };
+const NAMES = ['The first door', 'The second door', 'The third door', 'The fourth door'], WAIT = 'It gives a hand’s width, and no more. Not yet.';
 
 export function future({ root, cover, worlds, onOpen, onClose, onEnter }) {
   const doors = root.querySelector('#doors'), whisper = root.querySelector('#whisper'), silent = whisper.innerHTML, span = textContent => Object.assign(document.createElement('span'), { textContent }); let from = null;

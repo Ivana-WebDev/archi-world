@@ -17,7 +17,7 @@ test('every photograph is there, with its source and licence', () => { for (cons
 // Floods the ground outwards from the first place, moving exactly as the walker does, and returns the places it never reaches.
 function unreachable(ctl, places) {
   const S = .5, key = (i, j, y) => (i + 400) * 801 + j + 400 + Math.round(y / 1.5 + 8) * 1e6, todo = new Map(places.map((p, i) => [i, { x: p[1][0], z: p[1][2], y: ctl.ground(p[1][0], p[1][2], p[1][1] - 1) }]).filter(([i]) => !places[i][4])), s = todo.get(0), start = [Math.round(s.x / S), Math.round(s.z / S), s.y], seen = new Set([key(...start)]); let ring = [start];
-  while (ring.length && todo.size) { const next = []; for (const [i, j, y] of ring) { for (const [n, q] of todo) if (Math.abs(q.x - i * S) < .9 && Math.abs(q.z - j * S) < .9 && Math.abs(q.y - y) < .8) todo.delete(n); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const I = i + a, J = j + b, p = { x: I * S, z: J * S }; if (Math.hypot(p.x, p.z) > LIMITS.walk) continue; ctl.collide(p, y, .34); if (Math.hypot(p.x - I * S, p.z - J * S) > .24) continue; const g = ctl.ground(p.x, p.z, y + .7); if (g < -.45) continue; const k = key(I, J, g); if (!seen.has(k)) { seen.add(k); next.push([I, J, g]); } } } ring = next; }
+  while (ring.length && todo.size) { const next = []; for (const [i, j, y] of ring) { for (const [n, q] of todo) if (Math.abs(q.x - i * S) < .9 && Math.abs(q.z - j * S) < .9 && Math.abs(q.y - y) < .8) todo.delete(n); const L = ctl.lifts.find(l => Math.hypot(l.x - i * S, l.z - j * S) < l.r - .5 && l.levels.some(h => Math.abs(h - y) < .4)); if (L) for (const h of L.levels) { const k = key(i, j, h); if (!seen.has(k)) { seen.add(k); next.push([i, j, h + .02]); } } for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const I = i + a, J = j + b, p = { x: I * S, z: J * S }; if (Math.hypot(p.x, p.z) > LIMITS.walk) continue; ctl.collide(p, y, .34); if (Math.hypot(p.x - I * S, p.z - J * S) > .24) continue; const g = ctl.ground(p.x, p.z, y + .7); if (g < -.45) continue; const k = key(I, J, g); if (!seen.has(k)) { seen.add(k); next.push([I, J, g]); } } } ring = next; }
   return [...todo.keys()].map(i => places[i][0]);
 }
 
@@ -26,8 +26,14 @@ test('the walking check itself notices a closed door', () => {
   assert.deepEqual(go(ring), ['In']); assert.deepEqual(go(ring.slice(1)), []);
 });
 
+test('a lift takes a visitor who stands still from level to level, and back down', () => {
+  const ctl = Object.create(Controls.prototype), L = { x: 0, z: 0, r: 1.7, levels: [0, 8, 16], names: ['a', 'b', 'c'], y: 0 }, rides = []; ctl.load({ solids: [], floors: [], H: () => 0, R: 200, far: 400, lifts: [L] });
+  Object.assign(ctl, { cam: { position: { x: .2, y: 1.7, z: 0 } }, vel: { x: 0, z: 0 }, feet: 0, onLift: (l, i, came) => came && rides.push(l.levels[i]) }); for (let t = 0; t < 40; t += .05) ctl.lift(.05); assert.deepEqual(rides.slice(0, 4), [8, 16, 0, 8]); assert.ok(Math.abs(L.y - ctl.feet) < 1);
+  ctl.load({ solids: [], floors: [], H: () => 0, R: 200, far: 400, lifts: [L] }); rides.length = 0; ctl.feet = 0; ctl.vel.x = 3; for (let t = 0; t < 10; t += .05) ctl.lift(.05); assert.deepEqual(rides, [], 'walking through does not start it');
+});
+
 for (const m of [...STYLES, ...FUTURES].filter(s => !only || s.id === only)) describe(m.name, async () => {
-  const st = await load(m.id), k = construct(st), ctl = Object.create(Controls.prototype); ctl.load({ solids: k.solids, floors: k.floors, H: landform(st.land), R: LIMITS.walk, far: LIMITS.fly });
+  const st = await load(m.id), k = construct(st), ctl = Object.create(Controls.prototype); ctl.load({ solids: k.solids, floors: k.floors, H: landform(st.land), R: LIMITS.walk, far: LIMITS.fly, lifts: k.lifts });
   test('has everything a reader needs, and stays brief', () => { for (const f of ['years', 'where', 'about', 'context', 'font', 'plate', 'accent']) assert.ok(m[f], f); assert.ok(m.materials.length >= 3); assert.ok(m.people.length >= 3); assert.ok(m.about.length + m.context.length < 1400, 'too long to read while walking'); });
   test('has the longer read, in short pieces', () => { const f = FACTS[m.id]; assert.ok(f.look.length >= 4 && f.works.length >= 5 && f.words.length >= 3); for (const s of [f.how, f.after]) assert.ok(s.length > 80 && s.length < 420, s.length + ' letters'); for (const [a, b] of [...f.works, ...f.words]) assert.ok(a && b); for (const [a, b] of f.works) assert.match(b, /\d/, a + ' needs a date'); });
   const parts = [...Object.values(k.zones), ...[...k.defs.values()].map(d => d.zone)].flatMap(z => Object.entries(z));
