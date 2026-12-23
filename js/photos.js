@@ -37,4 +37,6 @@ export const PHOTOS = {
   adele: P(1.0009, '8d7651', 'Gustav Klimt, 1907, Adele Bloch-Bauer I, Neue Galerie New York.jpg', 'Public domain'),
   cave: P(1.0047, '887979', 'Cave canem.JPG', 'Public domain'),
   senecio: P(0.9176, 'bf9472', 'Paul Klee, 1922, Senecio, oil on gauze, 40.3 × 37.4 cm, Kunstmuseum Basel.jpg', 'Public domain'),
+  // Conformism: the forest on its billboards, cropped. The advertisements made with it (js/ads.js) stay under the same licence.
+  'bb-forest': P(1.7778, '697051', 'Redwood National Park, fog in the forest.jpg', 'CC BY-SA 2.0', 'https://creativecommons.org/licenses/by-sa/2.0', 'Michael Schweppe'),
 };

@@ -4,7 +4,7 @@ import './three.mjs';
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-const { STYLES, load } = await import('../js/styles/index.js'), { FACTS } = await import('../js/styles/facts.js'), { construct, landform, LIMITS } = await import('../js/world.js'), { MATERIALS, ROOMS } = await import('../js/light.js'), { PICTURES } = await import('../js/paint.js'), { PHOTOS } = await import('../js/photos.js'), { THINGS } = await import('../js/life/things.js'), { Controls } = await import('../js/controls.js');
+const { STYLES, FUTURES, load } = await import('../js/styles/index.js'), { FACTS } = await import('../js/styles/facts.js'), { construct, landform, LIMITS } = await import('../js/world.js'), { MATERIALS, ROOMS } = await import('../js/light.js'), { PICTURES } = await import('../js/paint.js'), { PHOTOS } = await import('../js/photos.js'), { THINGS } = await import('../js/life/things.js'), { Controls } = await import('../js/controls.js');
 
 const ORDER = ['Ancient', 'Classical', 'Byzantine', 'Islamic', 'Romanesque', 'Gothic', 'Renaissance', 'Baroque', 'Rococo', 'Neoclassical', 'Art Nouveau', 'Early Modernism', 'Mid-century modern', 'Brutalism', 'Postmodernism', 'Contemporary'];
 const at = p => new URL('../' + p, import.meta.url), only = process.env.STYLE;
@@ -26,7 +26,7 @@ test('the walking check itself notices a closed door', () => {
   assert.deepEqual(go(ring), ['In']); assert.deepEqual(go(ring.slice(1)), []);
 });
 
-for (const m of STYLES.filter(s => !only || s.id === only)) describe(m.name, async () => {
+for (const m of [...STYLES, ...FUTURES].filter(s => !only || s.id === only)) describe(m.name, async () => {
   const st = await load(m.id), k = construct(st), ctl = Object.create(Controls.prototype); ctl.load({ solids: k.solids, floors: k.floors, H: landform(st.land), R: LIMITS.walk, far: LIMITS.fly });
   test('has everything a reader needs, and stays brief', () => { for (const f of ['years', 'where', 'about', 'context', 'font', 'plate', 'accent']) assert.ok(m[f], f); assert.ok(m.materials.length >= 3); assert.ok(m.people.length >= 3); assert.ok(m.about.length + m.context.length < 1400, 'too long to read while walking'); });
   test('has the longer read, in short pieces', () => { const f = FACTS[m.id]; assert.ok(f.look.length >= 4 && f.works.length >= 5 && f.words.length >= 3); for (const s of [f.how, f.after]) assert.ok(s.length > 80 && s.length < 420, s.length + ' letters'); for (const [a, b] of [...f.works, ...f.words]) assert.ok(a && b); for (const [a, b] of f.works) assert.match(b, /\d/, a + ' needs a date'); });

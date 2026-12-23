@@ -85,7 +85,15 @@ export const STYLES = [
     context: 'Digital design, global cities and the climate crisis arrived together. Museums became city symbols, and sustainability became part of the brief.',
     people: ['Zaha Hadid, Heydar Aliyev Center', 'Frank Gehry, Guggenheim Bilbao', 'Kazuyo Sejima and Ryue Nishizawa, SANAA', 'Diébédo Francis Kéré, Burkina Faso', 'Stefano Boeri, Bosco Verticale', 'Bjarke Ingels and Jeanne Gang'] },
 ];
+// Worlds that have not happened. They open through the doors in "Look into the future" (js/future.js), in this order, and are not on the line of ages.
+export const FUTURES = [
+  { id: 'conformism', name: 'Conformism', years: 'A possible future, about 2090', where: 'A city built for work and shopping', font: 'Hanken Grotesk', plate: '#2e2c29', accent: '#d9d2c4',
+    about: 'The darkest of the three doors. Everything serves work, buying and getting there. Homes shrink and lose every trace of the people inside, while shops grow into palaces. Colour has left the walls and lives only in advertisements.',
+    materials: ['Beige panels, all from one factory', 'Asphalt, steel pins and anti-climb mesh', 'Screens, the only thing with colour', 'Laminate that looks like nothing in particular'],
+    context: 'Ninety million people share one city. Land is dear, the air is brown and parks earned nothing, so they went. Landlords wanted homes that offend no one, and companies wanted people who never sit down. Nobody planned the result. It was only always the cheapest option.',
+    people: ['Aurel Blank and the Null School, who praise the grey (invented)', 'Ilse Marrow, who paints against it at night (invented)', 'Marta Quill, architect of the Hive (invented)', 'Victor Gruen, the real father of the mall, who came to hate it'] },
+];
 // A famous room is looked at from its place in the list, along the same line.
 const seen = (views, places) => views.map(v => { if (v.eye) return v; const p = places.find(p => p[0] === v.at); if (!p) throw new Error('no place called ' + v.at); return { ...v, eye: p[1], aim: p[2] }; });
 // A style is its centre (this folder) plus its district of public buildings (js/grand), joined here.
-export const load = id => Promise.all([import(`./${id}.js`), import(`../grand/${id}.js`), import(`../life/${id}.js`)]).then(([{ default: s }, { default: g }, { default: l }]) => ({ ...s, grand: g, life: { ...l, people: [...l.people, ...MORE[id]], views: seen(VIEWS[id], [...s.places, ...g.places]) }, land: { ...s.land, flat: Math.max(s.land.flat ?? 165, 240) }, places: [...s.places, ...g.places, ...homePlaces(l.homes)], crowd: { ...s.crowd, count: s.crowd.count + (g.people ?? 34), spots: [...s.crowd.spots, ...g.spots] }, ground: (x, z) => g.ground?.(x, z) ?? s.ground(x, z) }));
+export const load = id => Promise.all([import(`./${id}.js`), import(`../grand/${id}.js`), import(`../life/${id}.js`)]).then(([{ default: s }, { default: g }, { default: l }]) => ({ ...s, grand: g, life: { ...l, people: [...l.people, ...MORE[id] ?? []], views: seen(VIEWS[id], [...s.places, ...g.places]) }, land: { ...s.land, flat: Math.max(s.land.flat ?? 165, 240) }, places: [...s.places, ...g.places, ...homePlaces(l.homes)], crowd: { ...s.crowd, count: s.crowd.count + (g.people ?? 34), spots: [...s.crowd.spots, ...g.spots] }, ground: (x, z) => g.ground?.(x, z) ?? s.ground(x, z) }));

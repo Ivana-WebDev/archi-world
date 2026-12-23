@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from '../tools/serve.mjs';
 import './three.mjs';
-const { STYLES } = await import('../js/styles/index.js');
+const { STYLES, FUTURES } = await import('../js/styles/index.js');
 
 const PORT = 7700 + Math.floor(Math.random() * 400), URL0 = `http://127.0.0.1:${PORT}/`, only = process.env.STYLE?.split(','); let server, browser;
 before(async () => { server = await serve(PORT); browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); });
@@ -19,7 +19,7 @@ async function open(hash = '', { size = [900, 560], ...more } = {}) {
 const pass = (page, s) => page.evaluate(s => { for (let i = 0; i < s * 30; i++) archi.step(1 / 30); }, s), pos = page => page.evaluate(() => archi.cam.position.toArray());
 
 describe('every style opens, draws and leaves nothing behind', { concurrency: 3 }, () => {
-  const list = STYLES.map(s => s.id).filter(id => !only || only.includes(id));
+  const list = [...STYLES, ...FUTURES].map(s => s.id).filter(id => !only || only.includes(id));
   for (let n = 0; n < 3; n++) { const lane = list.filter((_, i) => i % 3 === n); if (lane.length) test(lane.join(', '), { timeout: 240000 }, async () => {
     const { page, errors, close } = await open('#' + lane[0]);
     for (const id of lane) {
@@ -46,12 +46,18 @@ describe('using it', { concurrency: 3 }, () => {
     await page.locator('#info [data-close]').click(); assert.ok(await info.isHidden()); await page.locator('#next').click(); await page.waitForFunction(() => archi.meta.id === 'renaissance' && !archi.busy, null, { timeout: 60000 }); assert.ok(await info.isHidden(), 'stays hidden in the next style');
     await page.keyboard.press('KeyI'); assert.ok(await info.isVisible()); assert.match(await info.innerText(), /Renaissance/); await page.keyboard.press('KeyI'); assert.ok(await info.isHidden()); await page.reload(); await page.waitForFunction(() => window.archi?.ready, null, { timeout: 90000 }); assert.ok(await info.isHidden(), 'stays hidden after a reload'); assert.deepEqual(errors, []); await close();
   });
-  test('the future shows three closed doors and leads back', { timeout: 200000 }, async () => {
+  test('the future shows three doors, one of them open, and leads back', { timeout: 200000 }, async () => {
     const { page, errors, close } = await open(), room = page.locator('#future'), shown = on => page.waitForFunction(on => getComputedStyle(document.querySelector('#future')).visibility === (on ? 'visible' : 'hidden'), on, { timeout: 8000 });
     assert.match(await page.locator('#cover').innerText(), /Done by Ivana Beshlikj Zdravkovska with Claude - 2026/); await page.locator('#ahead').click(); await shown(true); assert.equal(new URL(page.url()).hash, '#future'); assert.equal(await page.locator('.door').count(), 3);
-    const said = new Set(); for (const i of [0, 1, 2]) { await page.locator('.door').nth(i).click(); assert.equal(await page.locator('.door[aria-pressed=true]').count(), 1); said.add(await page.locator('#whisper').innerText()); } assert.equal(said.size, 3);
+    const said = new Set(); for (const i of [0, 1, 2]) { await page.locator('.door').nth(i).click(); assert.equal(await page.locator('.door[aria-pressed=true]').count(), 1); said.add(await page.locator('#whisper').innerText()); assert.equal(await page.locator('#through').count(), i === 0 ? 1 : 0, 'only the first door opens'); } assert.equal(said.size, 3);
     await page.keyboard.press('Escape'); await shown(false); assert.equal(new URL(page.url()).hash, ''); await page.locator('.beyond').click(); await shown(true); await page.locator('#return').click(); await shown(false); await page.locator('.era[data-id=ancient]').click(); await page.waitForFunction(() => archi.live && !archi.busy, null, { timeout: 60000 }); assert.ok(await room.isHidden()); assert.deepEqual(errors, []); await close();
     const direct = await open('#future'); assert.ok(await direct.page.locator('#future').isVisible()); await direct.close();
+  });
+  test('the first door leads into Conformism, and out of it again', { timeout: 200000 }, async () => {
+    const { page, errors, close } = await open('#future'), there = id => page.waitForFunction(id => archi.live && !archi.busy && archi.meta.id === id, id, { timeout: 60000 }); await page.locator('.door').first().click(); assert.match(await page.locator('#doors').innerText(), /Conformism/); await page.locator('#through').click(); await there('conformism'); assert.equal(new URL(page.url()).hash, '#conformism'); assert.ok(await page.locator('#future').isHidden());
+    const home = await page.evaluate(() => { const A = archi, p = A.style.places.at(-A.style.life.homes.length)[1]; return Math.hypot(A.cam.position.x - p[0], A.cam.position.z - p[2]); }); assert.ok(home < .6, 'you begin at home, not ' + home + ' m away'); assert.match(await page.locator('#info').innerText(), /already here today/i);
+    await face(page, 'Ilse Marrow'); await page.keyboard.press('KeyE'); await pass(page, 2); assert.match(await page.locator('#meet').innerText(), /An invented person/); await page.keyboard.press('Escape'); await pass(page, 2); assert.equal(await page.evaluate(() => { try { return localStorage.getItem('archi.style'); } catch { return null; } }), null, 'the menu still opens on an age');
+    await page.locator('#prev').click(); await there('contemporary'); await page.evaluate(() => { location.hash = '#conformism'; }); await there('conformism'); await page.locator('#next').click(); await there('ancient'); assert.deepEqual(errors, []); await close();
   });
   // Stands in front of the first thing with this name and lets half a second pass.
   const face = (page, name) => page.evaluate(name => { const A = archi, it = A.meet.items.find(i => i.name === name), a = it.p ? it.p.a : Math.atan2(it.n.x, it.n.z); for (const d of [1.8, 1.4, 2.2]) for (const u of [0, .5, -.5, 1, -1]) { if (A.meet.near === it) return; const w = it.view ? 0 : a + (it.flat ? u * .5 : u), x = it.view ? it.eye.x : it.at.x + Math.sin(w) * d, z = it.view ? it.eye.z : it.at.z + Math.cos(w) * d; A.ctl.place([x, (it.view ? it.eye.y : A.ctl.ground(x, z, it.at.y - .5) + 1.7), z], it.at.toArray()); for (let i = 0; i < 8; i++) A.step(.1); } }, name);
@@ -71,6 +77,6 @@ describe('using it', { concurrency: 3 }, () => {
     await page.locator('#b-info').tap(); assert.ok(await page.locator('#info').isVisible()); await page.locator('#info [data-close]').tap(); await page.locator('#b-map').tap(); assert.equal(await page.locator('#places button').count(), await page.evaluate(() => archi.style.places.length)); await page.locator('#places button').nth(3).tap(); await page.waitForTimeout(500); assert.ok(await page.locator('#map').isHidden()); await page.locator('#b-styles').tap(); await page.locator('.era').first().waitFor({ state: 'visible', timeout: 5000 }); assert.deepEqual(errors, []); await close();
   });
   test('time of day changes the light', { timeout: 200000 }, async () => {
-    const { page, close } = await open('#postmodern'); const lum = h => page.evaluate(h => { archi.setHour(h); for (let i = 0; i < 40; i++) archi.step(.1); archi.render(); const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 16; g.drawImage(archi.renderer.domElement, 0, 0, 16, 16); return g.getImageData(0, 0, 16, 16).data.reduce((a, v, i) => i % 4 < 3 ? a + v : a, 0) / 768; }, h); const day = await lum(13), night = await lum(23); assert.ok(day > night * 1.8, `${day} by day, ${night} by night`); await close();
+    const { page, close } = await open('#postmodern'); await page.evaluate(() => { const p = archi.style.places[0]; archi.ctl.place(p[1], p[2]); }); const lum = h => page.evaluate(h => { archi.setHour(h); for (let i = 0; i < 40; i++) archi.step(.1); archi.render(); const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 16; g.drawImage(archi.renderer.domElement, 0, 0, 16, 16); return g.getImageData(0, 0, 16, 16).data.reduce((a, v, i) => i % 4 < 3 ? a + v : a, 0) / 768; }, h); const day = await lum(13), night = await lum(23); assert.ok(day > night * 1.8, `${day} by day, ${night} by night`); await close();
   });
 });

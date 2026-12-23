@@ -1,8 +1,9 @@
 // Everything you hear is synthesised: a quiet tune in the manner of each age, water, wind, birds, streets and footsteps.
 export class Sound {
   constructor() { this.on = false; this.cfg = {}; }
+  // Some rooms have a sound of their own: cfg.zones is a list of settings, each with a box [x0, z0, x1, z1].
   // cfg: { root (midi), scale, inst, beat (seconds), drone, rest (0..1), chords, wind, crowd, road, birds, water: [x, y, z], bell }
-  setStyle(cfg) { this.cfg = cfg; this.i = 0; this.deg = 0; if (this.ctx) this.place(); }
+  setStyle(cfg) { this.base = this.cfg = cfg; this.i = 0; this.deg = 0; if (this.ctx) this.place(); }
   start() {
     if (this.ctx) { this.ctx.resume(); this.on = true; this.master.gain.cancelScheduledValues(this.ctx.currentTime); this.master.gain.setTargetAtTime(.8, this.ctx.currentTime, .3); return; }
     const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)(), G = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
@@ -39,7 +40,7 @@ export class Sound {
   step(hard) { if (this.on) { this.puff(this.dry, 700 + Math.random() * 500, .07, .12); this.puff(this.rev, 1500, .05, .1 * hard); } }
   flutter() { if (this.on) for (let i = 0; i < 7; i++) setTimeout(() => this.on && this.puff(this.dry, 900 + i * 60, .06, .09), i * 55); }
   update(cam, fwd, s) { // s: { night, inside, height, drone }
-    if (!this.ctx || !this.on) return; const c = this.ctx, t = c.currentTime, l = c.listener, C = this.cfg, k = (p, v) => p.setTargetAtTime(v, t, .12), low = Math.max(0, 1 - s.height / 60), out = s.inside ? .15 : 1;
+    if (!this.ctx || !this.on) return; const z = s.inside && this.base.zones?.find(({ box: b }) => cam.x > b[0] && cam.x < b[2] && cam.z > b[1] && cam.z < b[3]), want = z ? z.cfg ??= { ...this.base, ...z } : this.base; if (want !== this.cfg) { this.cfg = want; this.i = this.deg = 0; this.next.tune = this.ctx.currentTime + .4; } const c = this.ctx, t = c.currentTime, l = c.listener, C = this.cfg, k = (p, v) => p.setTargetAtTime(v, t, .12), low = Math.max(0, 1 - s.height / 60), out = s.inside ? .15 : 1;
     if (l.positionX) { l.positionX.value = cam.x; l.positionY.value = cam.y; l.positionZ.value = cam.z; l.forwardX.value = fwd.x; l.forwardY.value = fwd.y; l.forwardZ.value = fwd.z; } else { l.setPosition(cam.x, cam.y, cam.z); l.setOrientation(fwd.x, fwd.y, fwd.z, 0, 1, 0); }
     const cr = (C.crowd ?? .6) * (1 - s.night * .6) * low; k(this.wet.gain, s.inside ? .7 : .16); k(this.murmur[0][0].gain, .06 * cr); k(this.murmur[1][0].gain, .045 * cr); k(this.road.gain, .4 * (C.road ?? 0) * out * low); k(this.hum.gain, s.drone ? .01 + .005 * s.drone : 0); if (s.drone) for (const [o, f] of this.rotor) k(o.frequency, f * (.9 + .22 * s.drone)); k(this.wind.gain, ((C.wind ?? .5) * .05 + Math.min(.2, s.height * .003)) * out); k(this.water.gain, C.water ? .55 : 0); k(this.music.gain, s.inside ? .42 : .3);
     if (t > this.next.bab) { this.next.bab = t + .12 + Math.random() * .2; this.murmur[0][1].frequency.setTargetAtTime(300 + Math.random() * 350, t, .06); this.murmur[1][1].frequency.setTargetAtTime(600 + Math.random() * 700, t, .05); }

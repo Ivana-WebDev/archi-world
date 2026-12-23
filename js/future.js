@@ -1,15 +1,20 @@
-// The way past the last age: a white, undrawn place with three closed doors. The worlds behind them are not built yet.
-const WHISPERS = [
+// The way past the last age: a white, undrawn place with three doors. A door opens once its world is in FUTURES (js/styles/index.js).
+const CLOSED = [
   'You lay your hand on it. The door is warm, as if someone on the other side had just done the same.',
   'There is no lock and no handle. Something behind it is humming, and it stops when you lean in to listen.',
   'There are footprints in the dust. All of them come out. None of them go in.',
 ];
+// What an open door lets through. The world is named only once it has been touched.
+const OPEN = { conformism: 'It opens at once, as doors in shops do. Warm air, a jingle, and a grey light that comes from nowhere. Someone has written on the frame: “Mind the bench.”' };
 const NAMES = ['The first door', 'The second door', 'The third door'], WAIT = 'It gives a hand’s width, and no more. Not yet.';
 
-export function future({ root, cover, onOpen, onClose }) {
-  const doors = root.querySelector('#doors'), whisper = root.querySelector('#whisper'), silent = whisper.innerHTML; let from = null;
-  doors.innerHTML = NAMES.map((n, i) => `<button class="door" aria-pressed="false" data-i="${i}"><span class="frame"><i class="night"></i><i class="leaf"></i></span><span class="name">${n}</span></button>`).join('');
-  const touch = i => { [...doors.children].forEach((d, j) => d.setAttribute('aria-pressed', i === j)); if (i < 0) { whisper.innerHTML = silent; return; } whisper.replaceChildren(...[WHISPERS[i], WAIT].map(s => Object.assign(document.createElement('span'), { textContent: s }))); };
+export function future({ root, cover, worlds, onOpen, onClose, onEnter }) {
+  const doors = root.querySelector('#doors'), whisper = root.querySelector('#whisper'), silent = whisper.innerHTML, span = textContent => Object.assign(document.createElement('span'), { textContent }); let from = null;
+  doors.innerHTML = NAMES.map((n, i) => { const w = worlds[i]; return `<button class="door${w ? ' opens' : ''}" aria-pressed="false" data-i="${i}"><span class="frame"><i class="night${w ? ' world' : ''}"${w ? ` style="background-image:url(thumbs/${w.id}.jpg)"` : ''}></i><i class="leaf"></i></span><span class="name">${n}</span></button>`; }).join('');
+  const touch = i => {
+    [...doors.children].forEach((d, j) => { d.setAttribute('aria-pressed', i === j); d.lastElementChild.textContent = i === j && worlds[j] ? worlds[j].name : NAMES[j]; }); if (i < 0) { whisper.innerHTML = silent; return; }
+    const w = worlds[i]; if (!w) return whisper.replaceChildren(span(CLOSED[i]), span(WAIT)); const go = Object.assign(document.createElement('button'), { textContent: 'Step through', id: 'through' }); go.onclick = () => { show(false); onEnter(w.id); }; whisper.replaceChildren(span(OPEN[w.id]), span(w.years), go); go.scrollIntoView({ block: 'nearest' });
+  };
   doors.onclick = e => { const d = e.target.closest('.door'); if (d) touch(d.getAttribute('aria-pressed') === 'true' ? -1 : +d.dataset.i); };
   const show = on => { if (on === root.classList.contains('on')) return; root.classList.toggle('on', on); root.inert = !on; cover.inert = on; if (on) { from = document.activeElement; touch(-1); root.scrollTop = 0; onOpen(); root.querySelector('h2').focus({ preventScroll: true }); } else { onClose(); from?.focus?.({ preventScroll: true }); } };
   root.querySelector('#return').onclick = () => show(false); root.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') show(false); }); root.inert = true;

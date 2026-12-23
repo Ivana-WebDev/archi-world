@@ -10,7 +10,9 @@ You wake up at home. Each world has two houses to walk into, a home and a worksh
 
 Each style has an info panel: about, how to recognise it, preferred materials, the context it was born from, artists and architects, great buildings with place and date, how it was built, words to know and what it left behind. It can be hidden, and stays hidden until you ask for it again.
 
-The starting page also has a door out of history: "Look into the future" leads to three closed doors. The worlds behind them are not built yet. Their text is in `index.html` and `js/future.js`, and `#future` opens the page directly.
+The starting page also has a door out of history: "Look into the future" leads to three doors in a white, undrawn place. `#future` opens the page directly. The first door opens on **Conformism**, about 2090: an overcrowded city built for work and shopping, where homes are tiny and beige, malls are palaces, advertisements are the only colour, and art is split between those who praise the grey and those who paint over it. Its people, works and brands are invented; its spiked benches are not. The other two doors are still closed.
+
+A future is made like a style, but its entry stands in `FUTURES` in `js/styles/index.js`. The doors open in the order of that list, and `js/future.js` holds what each one whispers.
 
 ## Run it
 
@@ -52,7 +54,8 @@ Buildings, people, furniture, sounds and statues are made by code: there are no 
 | File | Job |
 | --- | --- |
 | `js/main.js` | Menu, panels, time of day, frame loop |
-| `js/future.js` | The three closed doors past the last age |
+| `js/future.js` | The three doors past the last age |
+| `js/ads.js` | The advertisements of Conformism, painted on a canvas (the forest is a photograph by Michael Schweppe, CC BY-SA 2.0), and the screens that show them |
 | `js/kit.js` | Geometry tools: boxes, vaults, columns, what is solid, what can be stood on |
 | `js/parts.js` | Larger pieces that styles share: colonnades, domes, houses, fountains |
 | `js/world.js` | Turns a style into meshes, and bakes its light |
