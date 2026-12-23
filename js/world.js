@@ -15,14 +15,17 @@ const smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); r
 const wave = (x, z, s) => Math.sin(x * .013 + s) * Math.cos(z * .011 + s * 2) * .5 + Math.sin(x * .031 + z * .017 + s * 3) * .25 + Math.sin(z * .043 - x * .021 + s) * .13 + .4;
 
 // The lie of the land: flat in the middle, rising into hills or falling into water outside.
-export function landform({ flat = 165, amp = 0, seed = 1, sea = null, seaDepth = 7, shape = null } = {}) {
-  return (x, z) => { const r = Math.hypot(x, z); let h = amp ? Math.max(0, wave(x, z, seed)) * amp * smooth(flat, flat + 190, r) : 0; if (shape) h = shape(x, z, h, smooth); if (sea) { const s = sea(x, z); if (s > 0) h = h * (1 - smooth(0, 14, s)) - seaDepth * smooth(0, 14, s); } return h; };
+export function landform({ flat = 165, amp = 0, seed = 1, sea = null, seaDepth = 7, shape = null, pits = [] } = {}) {
+  const base = (x, z) => { const r = Math.hypot(x, z); let h = amp ? Math.max(0, wave(x, z, seed)) * amp * smooth(flat, flat + 190, r) : 0; if (shape) h = shape(x, z, h, smooth); if (sea) { const s = sea(x, z); if (s > 0) h = h * (1 - smooth(0, 14, s)) - seaDepth * smooth(0, 14, s); } return h; };
+  if (!pits.length) return base;
+  // Rooms dug into the ground: [x0, z0, x1, z1, depth], on the 4 m grid of the land. `base` is the surface as if nobody had dug.
+  return Object.assign((x, z) => { const p = pits.find(p => x > p[0] && x < p[2] && z > p[1] && z < p[3]); return p ? -p[4] : base(x, z); }, { base, pits });
 }
 const LINES = (() => { const a = []; for (let v = -240; v <= 240; v += 4) a.push(v); let s = 6, v = 240; while (v < 1400) { v += s; s *= 1.22; a.push(v); a.unshift(-v); } return a; })();
 function land(k, style) {
-  const { ground = () => ['grass', '#8a9a55'], cuts = [] } = style, n = LINES.length, H = LINES.map(z => LINES.map(x => k.H(x, z)));
+  const { ground = () => ['grass', '#8a9a55'] } = style, up = k.H.base ?? k.H, cuts = [...style.cuts ?? [], ...k.H.pits ?? []], n = LINES.length, H = LINES.map(z => LINES.map(x => up(x, z)));
   for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const x0 = LINES[i], x1 = LINES[i + 1], z0 = LINES[j], z1 = LINES[j + 1], cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; if (cuts.some(c => cx > c[0] && cx < c[2] && cz > c[1] && cz < c[3])) continue;
-    const N = (x, z) => { const e = 3; return [k.H(x - e, z) - k.H(x + e, z), 2 * e, k.H(x, z - e) - k.H(x, z + e)]; }, [m, t] = ground(cx, cz); k.mat(m, t); k.face([[x0, H[j + 1][i], z1], [x1, H[j + 1][i + 1], z1], [x1, H[j][i + 1], z0], [x0, H[j][i], z0]], [N(x0, z1), N(x1, z1), N(x1, z0), N(x0, z0)]); }
+    const N = (x, z) => { const e = 3; return [up(x - e, z) - up(x + e, z), 2 * e, up(x, z - e) - up(x, z + e)]; }, [m, t] = ground(cx, cz); k.mat(m, t); k.face([[x0, H[j + 1][i], z1], [x1, H[j + 1][i + 1], z1], [x1, H[j][i + 1], z0], [x0, H[j][i], z0]], [N(x0, z1), N(x1, z1), N(x1, z0), N(x0, z0)]); }
 }
 // Street lamps around each new square, kept out of the view from every place.
 function lightSquares(k, style, free) {
@@ -41,7 +44,7 @@ function things(k, style) {
   const out = [], T = THINGS[style.life?.name] ?? {}, V = new THREE.Vector3(), clearOf = p => k.cast.every(c => Math.hypot(c.x - p.x, c.z - p.z) > 1.5) && k.arts.every(a => V.setFromMatrixPosition(a.m).distanceTo(p) > .5);
   for (const [key, [name, by, kind, why, ...look]] of Object.entries(T)) {
     const art = { name, by, kind, why, look }, add = (m, w, h, d, front = false) => { const c = m.clone().multiply(new THREE.Matrix4().makeTranslation(0, h / 2, 0)); out.push({ key, art, m: c, w, h, d, front }); };
-    const [, home, what, n = 1] = key.match(/^([ab])\.([a-z]+)(\d*)$/) ?? []; if (home) { const p = (k.pieces ?? []).filter(q => q.home === 'home-' + home && q.kind === what)[(+n || 1) - 1]; if (p) add(p.m, p.w, p.h, p.d, !['light', 'pots', 'plant', 'rug', 'table'].includes(what)); continue; }
+    const [, home, what, n = 1] = key.match(/^([abc])\.([a-z]+)(\d*)$/) ?? []; if (home) { const p = (k.pieces ?? []).filter(q => q.home === 'home-' + home && q.kind === what)[(+n || 1) - 1]; if (p) add(p.m, p.w, p.h, p.d, !['light', 'pots', 'plant', 'rug', 'table'].includes(what)); continue; }
     const D = k.defs.get(key); if (!D) continue; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const b of Object.values(D.zone)) for (let i = 0; i < b.p.length; i++) { const a = i % 3; lo[a] = Math.min(lo[a], b.p[i]); hi[a] = Math.max(hi[a], b.p[i]); }
     const at = D.puts.map(q => ({ m: q.m, p: new THREE.Vector3().setFromMatrixPosition(q.m) })).filter(q => Math.hypot(q.p.x, q.p.z) < LIMITS.walk - 15 && Math.abs(q.p.y - k.H(q.p.x, q.p.z)) < 2.5 && clearOf(q.p)).sort((a, b) => Math.hypot(a.p.x, a.p.z) - Math.hypot(b.p.x, b.p.z)), kept = [];
     for (const q of at) if (kept.length < 4 && kept.every(o => o.p.distanceTo(q.p) > 22)) { kept.push(q); add(q.m.clone().multiply(new THREE.Matrix4().makeTranslation((lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2)), hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]); }
