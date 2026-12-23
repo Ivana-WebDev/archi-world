@@ -3,7 +3,7 @@ import { column, colonnade, arcade, entablature, pediment, figure, win, door, wi
 import { treeType } from '../nature.js';
 
 const GREY = ['smooth', '#a9a79c'], WHITE = ['render', '#f6f0e2'], STONE = ['smooth', '#e9ddc4'], TERRA = ['roof', '#c98a63'];
-const circle = (r, cx = 0, cy = 0, n = 28) => Array.from({ length: n }, (_, i) => [cx + Math.cos(i / n * TAU) * r, cy + Math.sin(i / n * TAU) * r]);
+export const circle = (r, cx = 0, cy = 0, n = 28) => Array.from({ length: n }, (_, i) => [cx + Math.cos(i / n * TAU) * r, cy + Math.sin(i / n * TAU) * r]);
 export default {
   seed: 55, hour: 10.2, land: { flat: 150, amp: 60, seed: 17 }, ground: (x, z) => Math.abs(x) < 38 && z > -12 && z < 84 ? ['brick', '#f2ddc6'] : Math.hypot(x, z) < 132 ? ['paving', '#d2c0a0'] : ['grass', '#9ba657'],
   mood: { lat: 43, face: 150, cloud: .32, zenith: '#3f82c8', horizon: '#eadfc4', tint: .4, fog: 1.2 }, sound: { inst: 'pluck', root: 55, scale: [0, 2, 4, 5, 7, 9, 11], beat: .38, rest: .2, chords: 'roll', bell: 90, water: [-62, 1, -28], birds: .9, crowd: .6, wind: .4 },

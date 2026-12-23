@@ -4,8 +4,8 @@ import { treeType } from '../nature.js';
 
 const PINK = ['render', '#f6d3cc'], MINT = ['render', '#cfe4d4'], CREAM = ['smooth', '#fdf6e6'], GOLD = ['gold', '#e6ba58'], ROOF = ['copper', '#9cc4b4'], WHITE = ['marble', '#fbf6ec'];
 // A C-scroll, the letter every rococo ornament is written with.
-function curl(k, x, y, z, r, s = 1, up = 1, turns = 1.3, w = .16) { k.tube(Array.from({ length: 18 }, (_, i) => { const t = i / 17, a = t * TAU * turns, q = r * (1 - t * .86); return [x + s * Math.cos(a) * q, y + up * Math.sin(a) * q, z]; }), r * w, 5, r * w * .35); }
-function crest(k, y, z, r) { k.mat(...GOLD); for (const s of [1, -1]) { curl(k, s * r * .8, y, z, r * .55, -s, 1); curl(k, s * r * 1.7, y - r * .18, z, r * .36, -s, 1); } k.shell([[0, y + r * .2], [r * .4, y + r * .7], [r * .5, y + r * 1.1], [r * .2, y + r * 1.5], [0, y + r * 1.6]], { n: 10, z, flute: .16 }); }
+export function curl(k, x, y, z, r, s = 1, up = 1, turns = 1.3, w = .16) { k.tube(Array.from({ length: 18 }, (_, i) => { const t = i / 17, a = t * TAU * turns, q = r * (1 - t * .86); return [x + s * Math.cos(a) * q, y + up * Math.sin(a) * q, z]; }), r * w, 5, r * w * .35); }
+export function crest(k, y, z, r) { k.mat(...GOLD); for (const s of [1, -1]) { curl(k, s * r * .8, y, z, r * .55, -s, 1); curl(k, s * r * 1.7, y - r * .18, z, r * .36, -s, 1); } k.shell([[0, y + r * .2], [r * .4, y + r * .7], [r * .5, y + r * 1.1], [r * .2, y + r * 1.5], [0, y + r * 1.6]], { n: 10, z, flute: .16 }); }
 export default {
   seed: 77, hour: 9.6, land: { flat: 170, amp: 22, seed: 31 }, ground: (x, z) => Math.abs(x) < 46 && z > -16 && z < 74 ? ['gravel', '#f3e4c8'] : ['grass', '#9cbf68'],
   mood: { lat: 48, face: 165, cloud: .4, zenith: '#6fa8dc', horizon: '#ffe6dc', tint: .6, fog: 1.6, dec: 14 }, sound: { inst: 'harpsi', root: 62, scale: [0, 2, 4, 5, 7, 9, 11], beat: .2, rest: .12, chords: 'roll', water: [0, 2, 28], birds: 1.2, crowd: .4, wind: .3 },

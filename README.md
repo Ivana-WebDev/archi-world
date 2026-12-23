@@ -4,7 +4,9 @@ A walkable, flyable 3D world in the browser. Pick one of sixteen architecture st
 
 Ancient · Classical · Byzantine · Islamic · Romanesque · Gothic · Renaissance · Baroque · Rococo · Neoclassical · Art Nouveau · Early Modernism · Mid-century modern · Brutalism · Postmodernism · Contemporary
 
-Each style has a short info panel (about, preferred materials, the context it was born from, artists and architects). It can be hidden, and stays hidden until you ask for it again.
+Every world has its everyday streets and, around them, three or four grand public buildings of the age: palaces, theatres, stations, libraries, stadiums, great domes. Several can be entered.
+
+Each style has an info panel: about, how to recognise it, preferred materials, the context it was born from, artists and architects, great buildings with place and date, how it was built, words to know and what it left behind. It can be hidden, and stays hidden until you ask for it again.
 
 ## Run it
 
@@ -31,7 +33,7 @@ A link can open a style directly: `http://localhost:8080/#gothic`.
 | M | Map and places |
 | T | Choose a style |
 | [ and ] | Earlier or later style |
-| 1 to 8 | Go to a place |
+| 1 to 9 | Go to one of the first nine places. All of them are under Places |
 | N | Sound on or off |
 | H | Options |
 | P | Hide everything for a photo |
@@ -52,14 +54,18 @@ Everything you see is made by code: there are no 3D models, photos or recordings
 | `js/people.js`, `js/nature.js`, `js/sound.js` | Crowd, trees and birds, music and ambience |
 | `js/controls.js` | Walking, collisions, drone |
 | `js/styles/index.js` | The list of styles and the text of the info panels |
-| `js/styles/*.js` | One file for each style |
+| `js/styles/facts.js` | The longer read for each style |
+| `js/styles/*.js` | One file for each style: its centre, mood, sound and crowd |
+| `js/grand/*.js` | One file for each style: its grand public buildings and street décor |
+| `js/civic.js` | Pieces for the grand buildings: avenues, seating, drums, horsemen, lions |
 
 ## Add a style
 
-1. Add an entry to `js/styles/index.js`: name, years, colours, font and the info text.
+1. Add an entry to `js/styles/index.js`: name, years, colours, font and the info text. Add the longer read to `js/styles/facts.js`.
 2. Write `js/styles/<id>.js`. It exports the mood, sound, crowd, eight places and a `build(k)` function. The shortest existing style is a good one to copy.
-3. Run `npm run thumbs <id>` for its menu picture.
-4. Add its name to the list in `tests/unit.test.mjs` and run the tests.
+3. Write `js/grand/<id>.js` with the grand buildings, their avenues, places and décor.
+4. Run `npm run thumbs <id>` for its menu picture.
+5. Add its name to the list in `tests/unit.test.mjs` and run the tests.
 
 ## Test it
 

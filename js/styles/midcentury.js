@@ -4,7 +4,7 @@ import { treeType } from '../nature.js';
 
 const WHITE = ['render', '#f6f1e6'], WOOD = ['wood', '#b98a5c'], STEEL = ['paint', '#2a2c2e'], ORG = '#f08a4b', TEAL = '#3aa6a0', MUST = '#e6b33c', PINK = '#f2a6a0', CON = ['render', '#dcd5c8'];
 // A sunburst star, the sign of the space age.
-const star = (k, x, y, z, r, n = 12) => { for (let i = 0; i < n; i++) k.xf(x, y, z, [i * 2.4, i * 1.7, i / n * TAU], () => k.prism(4, r * .035, 0, 0, r * (i % 2 ? .7 : 1))); k.ball(x, y, z, r * .14, r * .14, r * .14, 8, 6); };
+export const star = (k, x, y, z, r, n = 12) => { for (let i = 0; i < n; i++) k.xf(x, y, z, [i * 2.4, i * 1.7, i / n * TAU], () => k.prism(4, r * .035, 0, 0, r * (i % 2 ? .7 : 1))); k.ball(x, y, z, r * .14, r * .14, r * .14, 8, 6); };
 export default {
   seed: 122, hour: 17.9, land: { flat: 150, amp: 120, seed: 71, shape: (x, z, h, sm) => h * (.35 + .65 * sm(200, 420, Math.hypot(x, z))) }, ground: (x, z) => (Math.abs(z - 30) < 5 || Math.abs(x + 4) < 4.5 && z < 30 && z > -92) && Math.abs(x) < 260 ? ['asphalt', '#8d8880'] : ['sand', '#e6cba0'],
   mood: { lat: 34, face: 200, cloud: .28, zenith: '#3f8fc9', horizon: '#ffd0a0', tint: .6, fog: .8 }, sound: { inst: 'vibes', root: 53, scale: [0, 2, 3, 5, 7, 9, 10], beat: .36, rest: .25, chords: true, road: .5, water: [36, .5, -14], birds: .4, wind: .5, crowd: .3 },

@@ -1,6 +1,7 @@
 // Runs the show: the style menu, the world you are in, the controls around it and the frame loop.
 import * as THREE from 'three';
 import { STYLES, load as loadStyle } from './styles/index.js';
+import { FACTS } from './styles/facts.js';
 import { Sky, U, inRoom } from './light.js';
 import { World, construct, LIMITS } from './world.js';
 import { Birds } from './nature.js';
@@ -63,7 +64,8 @@ function panel(id, want) { // info sits on the left and can stay open with anoth
 }
 for (const [p, b] of Object.entries(PANELS)) { $(b).onclick = () => panel(p); $(p).querySelector('[data-close]').onclick = () => { panel(p, false); view.focus(); }; }
 function fillPanels() {
-  $('s-name').textContent = $('i-name').textContent = meta.name; $('s-years').textContent = meta.where; $('i-years').textContent = meta.years; $('i-about').textContent = meta.about; $('i-context').textContent = meta.context; for (const n of ['materials', 'people']) $('i-' + n).replaceChildren(...meta[n].map(s => Object.assign(document.createElement('li'), { textContent: s }))); $('info').scrollTop = 0;
+  $('s-name').textContent = $('i-name').textContent = meta.name; $('s-years').textContent = meta.where; $('i-years').textContent = meta.years; $('i-about').textContent = meta.about; $('i-context').textContent = meta.context;
+  const facts = FACTS[meta.id], el = (tag, textContent) => Object.assign(document.createElement(tag), { textContent }); $('i-how').textContent = facts.how; $('i-after').textContent = facts.after; $('i-look').replaceChildren(...facts.look.map(s => el('li', s))); for (const n of ['materials', 'people']) $('i-' + n).replaceChildren(...meta[n].map(s => el('li', s))); for (const n of ['works', 'words']) $('i-' + n).replaceChildren(...facts[n].flatMap(([a, b]) => [el('dt', a), el('dd', b)])); $('info').scrollTop = 0;
   $('places').innerHTML = style.places.map((p, i) => `<button data-i="${i}"><b>${i + 1}</b>${p[0]}</button>`).join(''); paintBase();
 }
 $('places').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); };
@@ -81,10 +83,10 @@ $('quality').value = mode; $('quality').onchange = e => { mode = e.target.value;
 addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'SELECT' || !live || busy) return; if (!$('cover').classList.contains('gone')) { if (e.code === 'Escape' || e.code === 'KeyT') menu(false); return; } const f = { KeyF: () => $('b-fly').click(), KeyI: () => panel('info'), KeyM: () => panel('map'), KeyN: () => $('b-sound').click(), KeyH: () => panel('more'), KeyT: () => menu(true), KeyP: () => { $('hud').classList.toggle('off'); panel(null); }, BracketLeft: () => neighbour(-1), BracketRight: () => neighbour(1), Escape: () => { panel(null); $('hud').classList.remove('off'); } }[e.code]; if (f) f(); else if (/^Digit[1-9]$/.test(e.code)) go(e.code[5] - 1); });
 
 // ---------- plan of the place ----------
-const plan = $('plan'), bg = document.createElement('canvas'), S = 560, W = 170, X = v => (v + W) / (2 * W) * S; bg.width = bg.height = S;
+const plan = $('plan'), bg = document.createElement('canvas'), S = 560, W = 245, X = v => (v + W) / (2 * W) * S; bg.width = bg.height = S;
 function paintBase() { const g = bg.getContext('2d'), land = new THREE.Color(meta.accent).lerp(new THREE.Color('#ffffff'), .72), wall = new THREE.Color(meta.plate).lerp(new THREE.Color(meta.accent), .35), css = c => '#' + c.getHexString(); g.fillStyle = css(land); g.fillRect(0, 0, S, S); g.fillStyle = '#7fb0bb'; for (let i = 0; i < 80; i++) for (let j = 0; j < 80; j++) if (world.H((i + .5) / 40 * W - W, (j + .5) / 40 * W - W) < -.6) g.fillRect(i * 7, j * 7, 7.5, 7.5); g.fillStyle = css(wall); for (const s of world.solids) { if (!s.light || s.y1 < 2.4) continue; g.beginPath(); if (s.round) g.arc(X(s.x), X(s.z), s.r / W * S / 2, 0, 7); else if (s.poly) s.poly.forEach(p => g.lineTo(X(p[0]), X(p[1]))); else g.rect(X(s.x0), X(s.z0), X(s.x1) - X(s.x0), X(s.z1) - X(s.z0)); g.globalAlpha = s.y0 > 3 ? .45 : .9; g.fill(); } g.globalAlpha = 1; }
 function drawMap() { const g = plan.getContext('2d'); g.drawImage(bg, 0, 0); g.font = '700 20px "Hanken Grotesk", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; style.places.forEach((p, i) => { g.fillStyle = p[4] ? '#a83a24' : meta.plate; g.beginPath(); g.arc(X(p[1][0]), X(p[1][2]), 15, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillText(i + 1, X(p[1][0]), X(p[1][2]) + 1); }); const c = v => X(Math.max(-W + 5, Math.min(W - 5, v))); g.save(); g.translate(c(cam.position.x), c(cam.position.z)); g.rotate(-ctl.yaw); g.fillStyle = '#d6127e'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -20); g.lineTo(13, 14); g.lineTo(0, 7); g.lineTo(-13, 14); g.closePath(); g.stroke(); g.fill(); g.restore(); }
-plan.onclick = e => { const r = plan.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 * W - W, z = (e.clientY - r.top) / r.height * 2 * W - W; let b = -1, bd = 9; style.places.forEach((p, i) => { const d = Math.hypot(p[1][0] - x, p[1][2] - z); if (d < bd) { bd = d; b = i; } }); if (b >= 0) return go(b); const d = cam.getWorldDirection(new THREE.Vector3()); if (ctl.fly) return arrive([x, cam.position.y, z], [x + d.x, cam.position.y + d.y, z + d.z], true); const [x1, z1] = ctl.open(x, z); arrive([x1, 2, z1], [x1 + d.x, 2 + d.y, z1 + d.z]); };
+plan.onclick = e => { const r = plan.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 * W - W, z = (e.clientY - r.top) / r.height * 2 * W - W; let b = -1, bd = 12; style.places.forEach((p, i) => { const d = Math.hypot(p[1][0] - x, p[1][2] - z); if (d < bd) { bd = d; b = i; } }); if (b >= 0) return go(b); const d = cam.getWorldDirection(new THREE.Vector3()); if (ctl.fly) return arrive([x, cam.position.y, z], [x + d.x, cam.position.y + d.y, z + d.z], true); const [x1, z1] = ctl.open(x, z); arrive([x1, 2, z1], [x1 + d.x, 2 + d.y, z1 + d.z]); };
 
 // ---------- frame ----------
 const fwd = new THREE.Vector3(), foc = new THREE.Vector3(); let last = performance.now(), expo = 1, slow = 0, frame = 0, coverT = 0, bell = 0;

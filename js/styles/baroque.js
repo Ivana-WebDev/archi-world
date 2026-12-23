@@ -3,8 +3,8 @@ import { column, entablature, pediment, figure, win, door, house, terrace, scatt
 import { treeType } from '../nature.js';
 
 const TRA = ['smooth', '#efdcb8'], WARM = ['stucco', '#e9b27a'], GOLD = ['gold', '#dba943'], MAR = ['marble', '#f3e6d0'];
-const scroll = (k, s, r, z, x, y) => k.tube(Array.from({ length: 22 }, (_, i) => { const a = i / 21 * TAU * 1.6, q = r * (1 - i / 24); return [x + s * Math.cos(a) * q, y + Math.sin(a) * q, z]; }), r * .13, 5);
-function urn(k, x, y, z, h) { k.shell([[.12, 0], [.3, .05], [.1, .2], [.36, .5], [.4, .7], [.22, .82], [.3, .9], [0, 1.05]].map(p => [p[0] * h, y + p[1] * h]), { n: 12, x, z }); }
+export const scroll = (k, s, r, z, x, y) => k.tube(Array.from({ length: 22 }, (_, i) => { const a = i / 21 * TAU * 1.6, q = r * (1 - i / 24); return [x + s * Math.cos(a) * q, y + Math.sin(a) * q, z]; }), r * .13, 5);
+export function urn(k, x, y, z, h) { k.shell([[.12, 0], [.3, .05], [.1, .2], [.36, .5], [.4, .7], [.22, .82], [.3, .9], [0, 1.05]].map(p => [p[0] * h, y + p[1] * h]), { n: 12, x, z }); }
 export default {
   seed: 66, hour: 18.6, land: { flat: 160, amp: 42, seed: 23 }, ground: (x, z) => (x / 46) ** 2 + ((z - 34) / 34) ** 2 < 1 ? ['setts', '#c4ae94'] : Math.hypot(x, z) < 145 ? ['setts', '#b59f86'] : ['grass', '#98995a'],
   mood: { lat: 42, face: 218, cloud: .46, zenith: '#4472ae', horizon: '#ffd9a0', tint: .7, fog: 1.4 }, sound: { inst: 'harpsi', root: 50, scale: [0, 2, 3, 5, 7, 8, 11], beat: .24, rest: .1, chords: 'roll', bell: 90, water: [0, 2, 34], birds: .6, crowd: .8 },

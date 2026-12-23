@@ -4,7 +4,7 @@ import { treeType } from '../nature.js';
 
 const W = ['render', '#f6f5f1'], G = ['render', '#cfcfcb'], BLK = ['paint', '#1f2022'], RED = '#c8281e', BLUE = '#1f4e9e', YEL = '#f2c21a', CH = ['steel', '#e6e8ea'];
 // A flat-roofed white volume, with ribbon windows given as [side, u0, u1, y0, y1].
-function block(k, x0, z0, x1, z1, y0, y1, { mat = W, ribbons = [], solid = true, coping = true, mull = 1.5 } = {}) {
+export function block(k, x0, z0, x1, z1, y0, y1, { mat = W, ribbons = [], solid = true, coping = true, mull = 1.5 } = {}) {
   k.mat(...mat).box(x0, y0 ? y0 : -.4, z0, x1, y1, z1); if (coping) { k.mat(...BLK).box(x0 - .04, y1, z0 - .04, x1 + .04, y1 + .1, z1 + .04); } if (solid) k.solid(x0, z0, x1, z1, y1, { y0: y0 > .2 ? y0 : -1 }); if (y0 > 2) k.cover(x0, z0, x1, z1, y0, y1);
   for (const [s, u0, u1, a, b, m] of ribbons) { const at = { f: [z1, 0], b: [-z0, Math.PI], r: [x1, Math.PI / 2], l: [-x0, -Math.PI / 2] }[s], fn = () => { const n = Math.max(1, Math.round((u1 - u0) / (m ?? mull))); glassWall(k, u0, a, u1, b, .03, n, Math.max(1, Math.round((b - a) / 1.3)), 'curtain'); k.mat(...BLK); for (const q of [[u0 - .05, a - .06, u1 + .05, a], [u0 - .05, b, u1 + .05, b + .06], [u0 - .06, a, u0, b], [u1, a, u1 + .06, b]]) k.box(q[0], q[1], 0, q[2], q[3], .07, 'b'); }; k.at(0, 0, 0, at[1], () => k.at(0, 0, at[0], 0, fn)); }
 }

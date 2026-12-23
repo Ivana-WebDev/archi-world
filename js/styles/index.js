@@ -82,4 +82,5 @@ export const STYLES = [
     context: 'Digital design, global cities and the climate crisis arrived together. Museums became city symbols, and sustainability became part of the brief.',
     people: ['Zaha Hadid, Heydar Aliyev Center', 'Frank Gehry, Guggenheim Bilbao', 'Kazuyo Sejima and Ryue Nishizawa, SANAA', 'Diébédo Francis Kéré, Burkina Faso', 'Stefano Boeri, Bosco Verticale', 'Bjarke Ingels and Jeanne Gang'] },
 ];
-export const load = id => import(`./${id}.js`).then(m => m.default);
+// A style is its centre (this folder) plus its district of public buildings (js/grand), joined here.
+export const load = id => Promise.all([import(`./${id}.js`), import(`../grand/${id}.js`)]).then(([{ default: s }, { default: g }]) => ({ ...s, grand: g, land: { ...s.land, flat: Math.max(s.land.flat ?? 165, 240) }, places: [...s.places, ...g.places], crowd: { ...s.crowd, count: s.crowd.count + (g.people ?? 34), spots: [...s.crowd.spots, ...g.spots] }, ground: (x, z) => g.ground?.(x, z) ?? s.ground(x, z) }));

@@ -4,8 +4,8 @@ import { treeType } from '../nature.js';
 
 const STONE = ['smooth', '#efe2c6'], SAGE = ['iron', '#4f7a62'], GOLD = ['gold', '#e3b54e'], AMBER = '#ffb45a';
 // A stem that leaves the ground straight and ends in a curl.
-function whip(k, x, y, z, h, s = 1, r = .06, end = .5) { const P = []; for (let i = 0; i <= 8; i++) { const t = i / 8; P.push([x + s * Math.sin(t * Math.PI) * -.18 * h * .4, y + h * t, z]); } for (let i = 1; i <= 12; i++) { const a = i / 12 * TAU * 1.1, q = end * (1 - i / 15); P.push([x + s * (end - Math.cos(a) * q), y + h + Math.sin(a) * q, z]); } k.tube(P, r, 6, r * .5); }
-function flower(k, x, y, z, r, c) { k.keep(() => { k.mat('paint', c); for (let i = 0; i < 6; i++) k.xf(x, y, z, [0, 0, i / 6 * TAU], () => k.ball(0, r * .6, 0, r * .3, r * .45, r * .12, 6, 4)); k.mat(...GOLD).ball(x, y, z + r * .1, r * .26, r * .26, r * .16, 6, 5); }); }
+export function whip(k, x, y, z, h, s = 1, r = .06, end = .5) { const P = []; for (let i = 0; i <= 8; i++) { const t = i / 8; P.push([x + s * Math.sin(t * Math.PI) * -.18 * h * .4, y + h * t, z]); } for (let i = 1; i <= 12; i++) { const a = i / 12 * TAU * 1.1, q = end * (1 - i / 15); P.push([x + s * (end - Math.cos(a) * q), y + h + Math.sin(a) * q, z]); } k.tube(P, r, 6, r * .5); }
+export function flower(k, x, y, z, r, c) { k.keep(() => { k.mat('paint', c); for (let i = 0; i < 6; i++) k.xf(x, y, z, [0, 0, i / 6 * TAU], () => k.ball(0, r * .6, 0, r * .3, r * .45, r * .12, 6, 4)); k.mat(...GOLD).ball(x, y, z + r * .1, r * .26, r * .26, r * .16, 6, 5); }); }
 // The rippling stone house: each floor waves a little out of step with the one below.
 function wave(k, w, d, floors, { amp = 1, waves = 2.5, tint = '#eadfc6', g = 5, fh = 3.7 } = {}) {
   const a = w / 2, N = Math.round(w * 1.4), z = (x, f) => amp * Math.sin((x / w + .5) * waves * TAU + f * .55) + amp * .35 * Math.sin((x / w) * waves * 2 * TAU + f), line = (f, o = 0) => curve(N, t => { const x = -a + w * t; return [x, z(x, f) - .6 + o]; }), H = g + floors * fh; k.solid(-a, -d, a, -.4 + amp * .5, H);

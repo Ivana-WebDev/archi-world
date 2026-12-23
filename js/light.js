@@ -4,7 +4,7 @@ import { tex } from './textures.js';
 
 const ROOMS = 6, v4 = () => Array.from({ length: ROOMS }, () => new THREE.Vector4());
 export const U = { // shared by every material
-  uVis: { value: null }, uVisMin: { value: new THREE.Vector3(-176, 0, -176) }, uVisSize: { value: new THREE.Vector3(352, 64, 352) }, uNoise: { value: null }, uBounce: { value: new THREE.Color() }, uDay: { value: 1 }, uLamp: { value: 0 }, uLit: { value: 0 }, uTime: { value: 0 }, uGlass: { value: 1 },
+  uVis: { value: null }, uVisMin: { value: new THREE.Vector3(-240, 0, -240) }, uVisSize: { value: new THREE.Vector3(480, 64, 480) }, uNoise: { value: null }, uBounce: { value: new THREE.Color() }, uDay: { value: 1 }, uLamp: { value: 0 }, uLit: { value: 0 }, uTime: { value: 0 }, uGlass: { value: 1 },
   uRa: { value: v4() }, uRb: { value: v4() }, uRc: { value: v4() }, uRn: { value: 0 } };
 export function setRooms(rooms) {
   if (rooms.length > ROOMS) throw new Error('too many rooms: ' + rooms.length); U.uRn.value = rooms.length; const c = new THREE.Color();

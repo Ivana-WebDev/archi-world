@@ -1,9 +1,11 @@
 // Turns one style into a living world: runs its builder, uploads the meshes, bakes the light and cleans up afterwards.
 import * as THREE from 'three';
 import { Kit, rng } from './kit.js';
+import { clear } from './parts.js';
+import { avenue } from './civic.js';
 import { material, bakeLight, setRooms, NO_SHADOW, MATERIALS } from './light.js';
 
-export const LIMITS = { walk: 140, fly: 300 };
+export const LIMITS = { walk: 225, fly: 400 };
 const smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const wave = (x, z, s) => Math.sin(x * .013 + s) * Math.cos(z * .011 + s * 2) * .5 + Math.sin(x * .031 + z * .017 + s * 3) * .25 + Math.sin(z * .043 - x * .021 + s) * .13 + .4;
 
@@ -11,16 +13,23 @@ const wave = (x, z, s) => Math.sin(x * .013 + s) * Math.cos(z * .011 + s * 2) * 
 export function landform({ flat = 165, amp = 0, seed = 1, sea = null, seaDepth = 7, shape = null } = {}) {
   return (x, z) => { const r = Math.hypot(x, z); let h = amp ? Math.max(0, wave(x, z, seed)) * amp * smooth(flat, flat + 190, r) : 0; if (shape) h = shape(x, z, h, smooth); if (sea) { const s = sea(x, z); if (s > 0) h = h * (1 - smooth(0, 14, s)) - seaDepth * smooth(0, 14, s); } return h; };
 }
-const LINES = (() => { const a = []; for (let v = -160; v <= 160; v += 4) a.push(v); let s = 6, v = 160; while (v < 1400) { v += s; s *= 1.22; a.push(v); a.unshift(-v); } return a; })();
+const LINES = (() => { const a = []; for (let v = -240; v <= 240; v += 4) a.push(v); let s = 6, v = 240; while (v < 1400) { v += s; s *= 1.22; a.push(v); a.unshift(-v); } return a; })();
 function land(k, style) {
   const { ground = () => ['grass', '#8a9a55'], cuts = [] } = style, n = LINES.length, H = LINES.map(z => LINES.map(x => k.H(x, z)));
   for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const x0 = LINES[i], x1 = LINES[i + 1], z0 = LINES[j], z1 = LINES[j + 1], cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; if (cuts.some(c => cx > c[0] && cx < c[2] && cz > c[1] && cz < c[3])) continue;
     const N = (x, z) => { const e = 3; return [k.H(x - e, z) - k.H(x + e, z), 2 * e, k.H(x, z - e) - k.H(x, z + e)]; }, [m, t] = ground(cx, cz); k.mat(m, t); k.face([[x0, H[j + 1][i], z1], [x1, H[j + 1][i + 1], z1], [x1, H[j][i + 1], z0], [x0, H[j][i], z0]], [N(x0, z1), N(x1, z1), N(x1, z0), N(x0, z0)]); }
 }
+// Street lamps around each new square, kept out of the view from every place.
+function lightSquares(k, style, free) {
+  const g = style.grand, lamp = g.road?.items?.find(n => k.defs.get(n)?.lamps.length); if (!lamp) return; const inView = (x, z) => style.places.some(([, p, l]) => { const dx = x - p[0], dz = z - p[2], d = Math.hypot(dx, dz), lx = l[0] - p[0], lz = l[2] - p[2]; return d < 4 || (d < 34 && (dx * lx + dz * lz) / d / Math.hypot(lx, lz) > .72); });
+  for (const [x, z, r] of g.spots ?? []) for (let i = 0; i < 6; i++) { const a = (i + .5) / 6 * Math.PI * 2, X = x + Math.sin(a) * (r + 3), Z = z + Math.cos(a) * (r + 3); if (free(X, Z) && !inView(X, Z) && Math.abs(k.H(X, Z)) < .2) k.put(lamp, X, 0, Z, a + Math.PI); }
+}
 // Pure geometry, no graphics card needed: the tests run this for every style.
 export function construct(style) {
   const k = new Kit(); k.R = rng(style.seed ?? 11); k.H = landform(style.land); k.zone('land'); land(k, style); if (style.water) { const { y = -1.4, tint = '#3d7280', size = 1400 } = style.water; k.mat('water', tint).face([[-size, y, size], [size, y, size], [size, y, -size], [-size, y, -size]]); }
-  k.zone('main'); k.mat('stone', '#ffffff'); style.build(k); return k.settle();
+  const g = style.grand; k.zone('main'); k.mat('stone', '#ffffff');
+  if (g) { k.keepOut = (g.roads ?? []).map(([x0, z0, x1, z1, w = 9]) => { const m = w / 2 + 2; return [Math.min(x0, x1) - m, Math.min(z0, z1) - m, Math.max(x0, x1) + m, Math.max(z0, z1) + m]; }).filter(q => Math.min(q[2] - q[0], q[3] - q[1]) < 22); k.keepOut.push(...(g.open ?? [])); g.build(k); k.mat('stone', '#ffffff'); } // public buildings first, so that trees and houses keep clear of them
+  style.build(k); if (g) { k.zone('decor'); const free = clear(k, 1.1); for (const r of g.roads ?? []) avenue(k, r, g.road, free); g.decor?.(k, free); lightSquares(k, style, free); } return k.settle();
 }
 function geometry(b) { const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', b.p, 3], ['normal', b.n, 3], ['uv', b.u, 2], ['color', b.c, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); return g; }
 const casts = (n, zone) => zone !== 'land' && !NO_SHADOW.test(n);
