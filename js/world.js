@@ -20,7 +20,7 @@ function land(k, style) {
 // Pure geometry, no graphics card needed: the tests run this for every style.
 export function construct(style) {
   const k = new Kit(); k.R = rng(style.seed ?? 11); k.H = landform(style.land); k.zone('land'); land(k, style); if (style.water) { const { y = -1.4, tint = '#3d7280', size = 1400 } = style.water; k.mat('water', tint).face([[-size, y, size], [size, y, size], [size, y, -size], [-size, y, -size]]); }
-  k.zone('main'); k.mat('stone', '#ffffff'); style.build(k); return k;
+  k.zone('main'); k.mat('stone', '#ffffff'); style.build(k); return k.settle();
 }
 function geometry(b) { const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', b.p, 3], ['normal', b.n, 3], ['uv', b.u, 2], ['color', b.c, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); return g; }
 const casts = (n, zone) => zone !== 'land' && !NO_SHADOW.test(n);

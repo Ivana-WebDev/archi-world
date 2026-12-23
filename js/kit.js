@@ -134,8 +134,9 @@ export class Kit {
     Object.assign(d, { zone: this.z, solids: this.solids, floors: this.floors, lamps: this.lamps, seats: this.seats, tris: Object.values(this.z).reduce((n, b) => n + b.p.length / 9, 0) });
     Object.assign(this, s, { b: null }); this.inDef--; return name;
   }
-  put(name, x, y, z, ry = 0, { s = 1, sy = 1, sx = 1, tint = null } = {}) {
-    const d = this.defs.get(name); if (!d) throw new Error('no part called ' + name);
+  put(name, x, y, z, ry = 0, o = {}) {
+    const { s = 1, sy = 1, sx = 1, tint = null } = o, d = this.defs.get(name);
+    if (!d) { if (this.settled || this.inDef) throw new Error('no part called ' + name); (this.late ??= []).push([this.m.clone(), this.flip, [name, x, y, z, ry, o]]); return this; }
     const m = new THREE.Matrix4().makeRotationY(ry).scale(new V(s * sx * (this.flip ? -1 : 1), s * sy, s)).setPosition(x, y, z).premultiply(this.m);
     if (this.inDef) { // a part inside a part: copy its triangles in
       const N = new THREE.Matrix3().getNormalMatrix(m), a = new V(), t = tint && new THREE.Color(tint);
@@ -145,6 +146,8 @@ export class Kit {
     for (const q of d.solids) this.addSolid(q); for (const f of d.floors) this.addFloor(f); for (const l of d.lamps) this.lamp(...l); for (const e of d.seats) this.seat(...e);
     this.m = old; this.flip = of; return this;
   }
+  // Places the parts that were used before they were modelled.
+  settle() { this.settled = true; const m = this.m, f = this.flip; for (const [M, F, a] of this.late ?? []) { this.m = M; this.flip = F; this.put(...a); } this.m = m; this.flip = f; this.late = []; return this; }
   // Something that travels along a path of [x, y, z] points. loop: true for circuits, false to go back and forth.
   mover(name, path, speed, { loop = true, offset = 0, bob = 0, turn = 0 } = {}) { this.movers.push({ name, path: path.map(p => new V(...p).applyMatrix4(this.m)), speed, loop, offset, bob, turn }); return this; }
   // One convex polygon. ns gives smooth normals, uvs overrides the metre-based mapping.
@@ -175,6 +178,7 @@ export class Kit {
   extrude(outline, holes, z0, z1, { back = false, rim = true } = {}) {
     if (area(outline) < 0) outline = [...outline].reverse();
     holes = holes.map(h => area(h) > 0 ? [...h].reverse() : h);
+    if (holes.length) { const X = outline.map(p => p[0]), Y = outline.map(p => p[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y); if (holes.some(h => h.some(p => p[0] < a - 1e-6 || p[0] > b + 1e-6 || p[1] < c - 1e-6 || p[1] > d + 1e-6))) throw new Error('an opening reaches outside its wall'); }
     const all = [...outline, ...holes.flat()];
     const tris = THREE.ShapeUtils.triangulateShape(outline.map(p => new THREE.Vector2(p[0], p[1])), holes.map(h => h.map(p => new THREE.Vector2(p[0], p[1]))));
     for (const [a, b, c] of tris) {
@@ -314,7 +318,8 @@ export class Kit {
     return this;
   }
   // Boxes that grow outward around a footprint: plinths, string courses and cornices.
-  bands(x0, z0, x1, z1, list) { for (const [o, y0, y1] of list) this.box(x0 - o, y0, z0 - o, x1 + o, y1, z1 + o); return this; }
+  // Mouldings around a rectangle: [out, y0, y1]. hollow > 0 keeps the inside open, that many metres in from the wall.
+  bands(x0, z0, x1, z1, list, hollow = 0) { for (const [o, y0, y1] of list) { const a = x0 - o, b = z0 - o, c = x1 + o, d = z1 + o, h = o + hollow; if (!hollow) this.box(a, y0, b, c, y1, d); else { this.box(a, y0, b, c, y1, b + h); this.box(a, y0, d - h, c, y1, d); this.box(a, y0, b + h, a + h, y1, d - h, 'fb'); this.box(c - h, y0, b + h, c, y1, d - h, 'fb'); } } return this; }
   // ---------- roofs ----------
   gable(x0, z0, x1, z1, y, h, { over = .4, alongX = true, wall = null, tint = null } = {}) { // ridge along x unless told otherwise
     if (!alongX) { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, a = (z1 - z0) / 2, b = (x1 - x0) / 2; return this.at(cx, 0, cz, Math.PI / 2, () => this.gable(-a, -b, a, b, y, h, { over, wall, tint })); }
