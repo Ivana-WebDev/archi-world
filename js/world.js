@@ -5,6 +5,7 @@ import { clear } from './parts.js';
 import { avenue } from './civic.js';
 import { home, stage } from './home.js';
 import { paint } from './paint.js';
+import { THINGS } from './life/things.js';
 import { Controls } from './controls.js';
 import { material, picture, bakeLight, setRooms, NO_SHADOW, MATERIALS } from './light.js';
 
@@ -32,7 +33,19 @@ export function construct(style) {
   const k = new Kit(); k.R = rng(style.seed ?? 11); k.H = landform(style.land); k.zone('land'); land(k, style); if (style.water) { const { y = -1.4, tint = '#3d7280', size = 1400 } = style.water; k.mat('water', tint).face([[-size, y, size], [size, y, size], [size, y, -size], [-size, y, -size]]); }
   const g = style.grand; k.zone('main'); k.mat('stone', '#ffffff');
   if (g) { k.keepOut = (g.roads ?? []).map(([x0, z0, x1, z1, w = 9]) => { const m = w / 2 + 2; return [Math.min(x0, x1) - m, Math.min(z0, z1) - m, Math.max(x0, x1) + m, Math.max(z0, z1) + m]; }).filter(q => Math.min(q[2] - q[0], q[3] - q[1]) < 22); k.keepOut.push(...(g.open ?? [])); for (const h of style.life?.homes ?? []) home(k, h); g.build(k); k.mat('stone', '#ffffff'); } // public buildings first, so that trees and houses keep clear of them
-  style.build(k); if (g) { k.zone('decor'); const free = clear(k, 1.1); for (const r of g.roads ?? []) avenue(k, r, g.road, free); g.decor?.(k, free); lightSquares(k, style, free); } k.settle(); const ctl = Object.create(Controls.prototype); ctl.load({ solids: k.solids, floors: k.floors, H: k.H, R: LIMITS.walk, far: LIMITS.fly }); stage(k, style, ctl); return k;
+  style.build(k); if (g) { k.zone('decor'); const free = clear(k, 1.1); for (const r of g.roads ?? []) avenue(k, r, g.road, free); g.decor?.(k, free); lightSquares(k, style, free); } k.settle(); const ctl = Object.create(Controls.prototype); ctl.load({ solids: k.solids, floors: k.floors, H: k.H, R: LIMITS.walk, far: LIMITS.fly }); stage(k, style, ctl); k.things = things(k, style); return k;
+}
+// The everyday things of js/life/things.js, found where they stand: in the homes by kind, in the streets by the name of the shape.
+function things(k, style) {
+  const out = [], T = THINGS[style.life?.name] ?? {}, V = new THREE.Vector3(), clearOf = p => k.cast.every(c => Math.hypot(c.x - p.x, c.z - p.z) > 1.5) && k.arts.every(a => V.setFromMatrixPosition(a.m).distanceTo(p) > .5);
+  for (const [key, [name, by, kind, why, ...look]] of Object.entries(T)) {
+    const art = { name, by, kind, why, look }, add = (m, w, h, d, front = false) => { const c = m.clone().multiply(new THREE.Matrix4().makeTranslation(0, h / 2, 0)); out.push({ key, art, m: c, w, h, d, front }); };
+    const [, home, what, n = 1] = key.match(/^([ab])\.([a-z]+)(\d*)$/) ?? []; if (home) { const p = (k.pieces ?? []).filter(q => q.home === 'home-' + home && q.kind === what)[(+n || 1) - 1]; if (p) add(p.m, p.w, p.h, p.d, !['light', 'pots', 'plant', 'rug', 'table'].includes(what)); continue; }
+    const D = k.defs.get(key); if (!D) continue; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const b of Object.values(D.zone)) for (let i = 0; i < b.p.length; i++) { const a = i % 3; lo[a] = Math.min(lo[a], b.p[i]); hi[a] = Math.max(hi[a], b.p[i]); }
+    const at = D.puts.map(q => ({ m: q.m, p: new THREE.Vector3().setFromMatrixPosition(q.m) })).filter(q => Math.hypot(q.p.x, q.p.z) < LIMITS.walk - 15 && Math.abs(q.p.y - k.H(q.p.x, q.p.z)) < 2.5 && clearOf(q.p)).sort((a, b) => Math.hypot(a.p.x, a.p.z) - Math.hypot(b.p.x, b.p.z)), kept = [];
+    for (const q of at) if (kept.length < 4 && kept.every(o => o.p.distanceTo(q.p) > 22)) { kept.push(q); add(q.m.clone().multiply(new THREE.Matrix4().makeTranslation((lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2)), hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]); }
+  }
+  return out;
 }
 function geometry(b) { const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', b.p, 3], ['normal', b.n, 3], ['uv', b.u, 2], ['color', b.c, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); return g; }
 const casts = (n, zone) => zone !== 'land' && !NO_SHADOW.test(n);
@@ -46,7 +59,7 @@ export class World {
       for (const [mn, b] of Object.entries(d.zone)) { const m = new THREE.InstancedMesh(geometry(b), material(mn), 1); m.instanceMatrix = mAttr; m.instanceColor = mn === 'glass' ? gAttr : cAttr; m.count = n; m.name = d.name + ':' + mn; m.castShadow = casts(mn); m.receiveShadow = true; this.group.add(m); meshes.push(m); this.calls++; m.computeBoundingSphere(); }
       if (d.near) this.near.push({ d, meshes, mAttr, cAttr, gAttr, M: M.slice(), C: C.slice(), G: G.slice(), n }); this.tris += d.tris * n; }
     for (const v of k.movers) { const d = k.defs.get(v.name), g = new THREE.Group(); for (const [mn, b] of Object.entries(d.zone)) { const m = new THREE.Mesh(geometry(b), material(mn)); m.castShadow = casts(mn); m.receiveShadow = true; g.add(m); this.calls++; } const L = [0], P = v.loop ? [...v.path, v.path[0]] : v.path; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + P[i].distanceTo(P[i - 1])); this.movers.push({ ...v, g, P, L, s: v.offset * L.at(-1) }); this.group.add(g); }
-    this.arts = k.arts; this.cast = k.cast; for (const a of k.arts) if (a.flat) { const g = new THREE.PlaneGeometry(a.w, a.h); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(12).fill(1), 3)); const m = new THREE.Mesh(g, picture(paint(a.id))); m.applyMatrix4(a.m); m.receiveShadow = true; m.userData.own = true; this.group.add(m); this.calls++; }
+    this.arts = k.arts; this.cast = k.cast; this.things = k.things ?? []; for (const a of k.arts) if (a.flat) { const g = new THREE.PlaneGeometry(a.w, a.h); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(12).fill(1), 3)); const m = new THREE.Mesh(g, picture(paint(a.id))); m.applyMatrix4(a.m); m.receiveShadow = true; m.userData.own = true; this.group.add(m); this.calls++; }
     scene.add(this.group); setRooms(k.rooms); bakeLight(k.solids, k.lamps); this.update(0, new THREE.Vector3(), true);
   }
   update(dt, p, force) {

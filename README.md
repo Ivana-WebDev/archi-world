@@ -6,7 +6,7 @@ Ancient · Classical · Byzantine · Islamic · Romanesque · Gothic · Renaissa
 
 Every world has its everyday streets and, around them, three or four grand public buildings of the age: palaces, theatres, stations, libraries, stadiums, great domes. Several can be entered.
 
-You wake up at home. Each world has two houses to walk into, a home and a workshop, furnished in the style of the age. Five people of the time are waiting to talk, most of them its best known architects and artists, and real works of art hang and stand in the rooms. Walk up to a person, a work or a famous interior and press E, or click it: the view moves in and a panel tells you why it matters. The conversations are imagined, based on what is known about each person. The works are redrawn and remodelled in code, so small details differ from the originals.
+You wake up at home. Each world has two houses to walk into, a home and a workshop, furnished in the style of the age. Five people of the time are waiting to talk, most of them its best known architects and artists, and real works of art hang and stand in the rooms. Walk up to a person, a work or a famous interior and press E, or click it: the view moves in and a panel tells you why it matters. The conversations are imagined, based on what is known about each person. Pictures are photographs of the originals. Statues and objects are remodelled in code, so small details differ. Much of the furniture and many things in the streets can be looked at closely in the same way.
 
 Each style has an info panel: about, how to recognise it, preferred materials, the context it was born from, artists and architects, great buildings with place and date, how it was built, words to know and what it left behind. It can be hidden, and stays hidden until you ask for it again.
 
@@ -47,7 +47,7 @@ On a phone there is a stick for moving, and Up and Down buttons for the drone. I
 
 ## How it is made
 
-Everything you see is made by code: there are no 3D models, photos or recordings. The only pictures are the small menu views in `thumbs/`, taken from the world itself.
+Buildings, people, furniture, sounds and statues are made by code: there are no 3D models or recordings. The paintings, mosaics and other flat works are photographs of the originals from Wikimedia Commons (`art/`). A work without a free photograph is drawn in code, and so is any older work whose file does not load. The small menu views in `thumbs/` are taken from the world itself.
 
 | File | Job |
 | --- | --- |
@@ -67,6 +67,8 @@ Everything you see is made by code: there are no 3D models, photos or recordings
 | `js/life/more.js` | Two more people for each style |
 | `js/life/views.js` | Famous rooms inside the public buildings, with their text |
 | `js/home.js`, `js/furnish.js` | Shell of a house you can enter, and the furniture |
+| `js/life/things.js` | Furniture, tools and street pieces you can look at closely, with their text |
+| `js/photos.js`, `art/` | Photographs of the real pictures, with source and licence for each |
 | `js/paint.js`, `js/sculpt.js`, `js/clay.js` | The pictures, the objects and statues, and the tool that models soft shapes |
 | `js/cast.js`, `js/meet.js` | The people you can talk to, and the close-up view with its panel |
 | `js/civic.js` | Pieces for the grand buildings: avenues, seating, drums, horsemen, lions |
@@ -93,4 +95,4 @@ To look at one spot while working on a style: `node tools/shoot.mjs gothic 2 --h
 
 ## Licences
 
-three.js (`vendor/`) is MIT. The fonts are under the SIL Open Font Licence, with the texts in `fonts/`. The famous buildings are free interpretations in the spirit of the originals, not measured copies.
+The photographs in `art/` are in the public domain or under a Creative Commons licence: `js/photos.js` names the source page and licence of each, and the panel in the world links to it. three.js (`vendor/`) is MIT. The fonts are under the SIL Open Font Licence, with the texts in `fonts/`. The famous buildings are free interpretations in the spirit of the originals, not measured copies.

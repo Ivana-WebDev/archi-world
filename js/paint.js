@@ -1,6 +1,7 @@
 // Famous pictures, painted again by code. Each is drawn on a canvas 100 units high.
 import * as THREE from 'three';
 import { rng } from './kit.js';
+import { PHOTOS } from './photos.js';
 const TAU = Math.PI * 2;
 
 // A small brush box around a canvas context.
@@ -70,6 +71,15 @@ function varnish(b, a = .18) { const { g, W } = b; g.save(); g.globalCompositeOp
 function craquelure(b) { const R = rng(9), { W } = b; b.fade(.1, () => { for (let i = 0; i < 260; i++) { let x = R() * W, y = R() * 100, a = R() * 6; const p = [[x, y]]; for (let j = 0; j < 4; j++) { a += (R() - .5) * 1.6; x += Math.cos(a) * 1.5; y += Math.sin(a) * 1.5; p.push([x, y]); } b.seg(p, i % 3 ? '#1a120a' : '#fff4dc', .1); } }); }
 function plaster(b, R) { b.fade(.5, () => { for (let i = 0; i < 26; i++) { const x = R() * b.W, y = R() * 100, r = .6 + R() * 2.6; b.blob([[x - r, y], [x, y - r * .7], [x + r, y - r * .2], [x + r * .6, y + r], [x - r * .5, y + r * .7]], '#d8ccb0'); } }); craquelure(b); }
 
+// A picture with a photograph takes its shape from the photograph. Pictures that exist only as photographs get a size here: their real height in metres, or a larger one for pages of books.
+const TALL = { nebamun: .98, alexander: 2.72, vladimir: 1.04, bihzad: .9, hildegard: .9, riches: .9, ermine: .55, meninas: 3.2, cythera: 1.29, goethe: 1.64, adele: 1.4, senecio: .4 };
+for (const [id, p] of Object.entries(PHOTOS)) { const q = PICTURES[id] ??= { h: TALL[id] ?? 1 }; q.w = q.h * p.ratio; }
+
+// The picture in code: the only version for some works, and the stand-in when a photograph cannot be loaded.
+function drawn(id) {
+  const P = PICTURES[id], H = P.w > P.h * 3 ? 560 : 1100, c = document.createElement('canvas'), W = 100 * P.w / P.h; c.height = H; c.width = Math.round(H * P.w / P.h); const g = c.getContext('2d', { willReadFrequently: true }); g.scale(H / 100, H / 100); if (P.draw) P.draw(brush(g, W), rng(17)); else { g.fillStyle = PHOTOS[id].tone; g.fillRect(0, 0, W, 100); } return c;
+}
 export function paint(id) {
-  const P = PICTURES[id], H = P.w > P.h * 3 ? 560 : 1100, c = document.createElement('canvas'), W = 100 * P.w / P.h; c.height = H; c.width = Math.round(H * P.w / P.h); const g = c.getContext('2d', { willReadFrequently: true }); g.scale(H / 100, H / 100); P.draw(brush(g, W), rng(17)); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.canvas = c; return t;
+  const photo = PHOTOS[id], t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const show = image => { t.dispose(); t.image = image; t.needsUpdate = true; }; if (!photo) { show(drawn(id)); return t; }
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 4; g.fillStyle = photo.tone; g.fillRect(0, 0, 4, 4); show(c); const im = new Image(); im.onload = () => show(im); im.onerror = () => { photo.failed = true; show(drawn(id)); }; im.src = new URL(`../art/${id}.jpg`, import.meta.url).href; return t;
 }
