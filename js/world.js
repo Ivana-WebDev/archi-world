@@ -4,6 +4,7 @@ import { Kit, rng } from './kit.js';
 import { clear } from './parts.js';
 import { avenue } from './civic.js';
 import { home, stage } from './home.js';
+import { podHome } from './grow.js';
 import { paint } from './paint.js';
 import { THINGS } from './life/things.js';
 import { Controls } from './controls.js';
@@ -32,7 +33,7 @@ function lightSquares(k, style, free) {
 export function construct(style) {
   const k = new Kit(); k.R = rng(style.seed ?? 11); k.H = landform(style.land); k.zone('land'); land(k, style); if (style.water) { const { y = -1.4, tint = '#3d7280', size = 1400 } = style.water; k.mat('water', tint).face([[-size, y, size], [size, y, size], [size, y, -size], [-size, y, -size]]); }
   const g = style.grand; k.zone('main'); k.mat('stone', '#ffffff');
-  if (g) { k.keepOut = (g.roads ?? []).map(([x0, z0, x1, z1, w = 9]) => { const m = w / 2 + 2; return [Math.min(x0, x1) - m, Math.min(z0, z1) - m, Math.max(x0, x1) + m, Math.max(z0, z1) + m]; }).filter(q => Math.min(q[2] - q[0], q[3] - q[1]) < 22); k.keepOut.push(...(g.open ?? [])); for (const h of style.life?.homes ?? []) home(k, h); g.build(k); k.mat('stone', '#ffffff'); } // public buildings first, so that trees and houses keep clear of them
+  if (g) { k.keepOut = (g.roads ?? []).map(([x0, z0, x1, z1, w = 9]) => { const m = w / 2 + 2; return [Math.min(x0, x1) - m, Math.min(z0, z1) - m, Math.max(x0, x1) + m, Math.max(z0, z1) + m]; }).filter(q => Math.min(q[2] - q[0], q[3] - q[1]) < 22); k.keepOut.push(...(g.open ?? [])); for (const h of style.life?.homes ?? []) (h.pod ? podHome : home)(k, h); g.build(k); k.mat('stone', '#ffffff'); } // public buildings first, so that trees and houses keep clear of them
   style.build(k); if (g) { k.zone('decor'); const free = clear(k, 1.1); for (const r of g.roads ?? []) avenue(k, r, g.road, free); g.decor?.(k, free); lightSquares(k, style, free); } k.settle(); const ctl = Object.create(Controls.prototype); ctl.load({ solids: k.solids, floors: k.floors, H: k.H, R: LIMITS.walk, far: LIMITS.fly, lifts: k.lifts }); stage(k, style, ctl); k.things = things(k, style); return k;
 }
 // The everyday things of js/life/things.js, found where they stand: in the homes by kind, in the streets by the name of the shape.
