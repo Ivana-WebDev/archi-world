@@ -7,6 +7,8 @@ import { Sky, U, inRoom } from './light.js';
 import { World, construct, LIMITS } from './world.js';
 import { Birds } from './nature.js';
 import { Crowd } from './people.js';
+import { Cast } from './cast.js';
+import { Meet } from './meet.js';
 import { Controls } from './controls.js';
 import { Sound } from './sound.js';
 
@@ -18,7 +20,7 @@ let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: view, antialias
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .15, 3200), sky = new Sky(renderer, scene), sound = new Sound(), ctl = new Controls(cam, view, $('stick')); ctl.calm = calm;
 const sh = sky.sun.shadow; sh.bias = -.0004; sh.normalBias = .1; sh.camera.near = 1; sh.camera.far = 640;
-let world = null, crowd = null, birds = null, meta = null, style = null, hour = 12, live = false, busy = false, t = 0;
+let world = null, cast = null, crowd = null, birds = null, meta = null, style = null, hour = 12, live = false, busy = false, t = 0;
 
 // ---------- quality ----------
 let mode = saved('quality') ?? 'auto', level = mode === 'auto' ? (touch ? 'low' : 'mid') : mode, ratio = 1, composer = null, reach = 80, base = 80;
@@ -31,6 +33,9 @@ async function setQuality(lv) {
 }
 addEventListener('resize', size);
 
+// ---------- people and art ----------
+const meet = new Meet({ cam, ctl, view, calm, touch, onOpen: () => note(''), onClose: () => {} });
+
 // ---------- entering a style ----------
 const dress = m => { for (const [k, v] of [['--plate', m.plate], ['--accent', m.accent], ['--face', `'${m.font}'`]]) document.body.style.setProperty(k, v); };
 async function enter(id, { quiet = false } = {}) {
@@ -38,11 +43,11 @@ async function enter(id, { quiet = false } = {}) {
   if (!quiet) { dress(m); $('v-name').textContent = m.name; $('v-years').textContent = m.years; $('veil').classList.add('on'); await bar(5); await new Promise(r => setTimeout(r, calm ? 0 : 380)); }
   try {
     const st = await loadStyle(m.id); await document.fonts?.load(`40px '${m.font}'`).catch(() => {}); await bar(18); const k = construct(st); await bar(48);
-    world?.dispose(); crowd?.dispose(); birds?.dispose(); world = crowd = birds = null; style = st; meta = m; dress(m); world = new World(scene, st, k); world.scale = { low: .65, mid: 1, high: 1.4 }[level]; await bar(70);
-    ctl.load({ solids: world.solids, floors: world.floors, H: world.H, R: LIMITS.walk, far: LIMITS.fly }); sky.setMood(st.mood ?? {}); setHour(st.hour ?? 14);
+    meet.close(true); world?.dispose(); cast?.dispose(); crowd?.dispose(); birds?.dispose(); world = cast = crowd = birds = null; style = st; meta = m; dress(m); world = new World(scene, st, k); world.scale = { low: .65, mid: 1, high: 1.4 }[level]; await bar(70);
+    ctl.load({ solids: world.solids, floors: world.floors, H: world.H, R: LIMITS.walk, far: LIMITS.fly }); cast = new Cast(scene, world.cast, m.font); meet.load(world, st.life, cast); sky.setMood(st.mood ?? {}); setHour(st.hour ?? 14);
     crowd = new Crowd(scene, ctl, st.crowd?.spots ?? [], world.seats, Math.round((st.crowd?.count ?? 70) * (touch ? .6 : 1)), st.crowd); birds = new Birds(scene, (x, z) => ctl.ground(x, z, 3), st.birds?.home ?? [[0, 20]], st.birds); sound.setStyle(st.sound ?? {}); await bar(82);
-    const p = st.places[0]; ctl.place(p[1], p[2]); ctl.zoom = 62; expo = 1.1; for (let i = 0; i < 12; i++) crowd.update(.05, i * .05, cam.position); showFly(false); fillPanels(); step(.016); renderer.shadowMap.needsUpdate = true; if (renderer.compileAsync) await renderer.compileAsync(scene, cam).catch(() => {}); await bar(100); render();
-    if (!quiet) { live = true; ctl.enabled = true; $('hud').hidden = false; $('cover').classList.add('gone'); $('back').hidden = false; save('style', m.id); if (location.hash !== '#' + m.id) history.replaceState(null, '', '#' + m.id); if (saved('info') !== '0' && innerWidth > 820) panel('info', true); else note(p[3], 9000); view.focus({ preventScroll: true }); }
+    const p = st.places.at(-st.life.homes.length); ctl.place(p[1], p[2]); ctl.zoom = 62; expo = 1.1; for (let i = 0; i < 12; i++) crowd.update(.05, i * .05, cam.position); showFly(false); fillPanels(); step(.016); renderer.shadowMap.needsUpdate = true; if (renderer.compileAsync) await renderer.compileAsync(scene, cam).catch(() => {}); await bar(100); render();
+    if (!quiet) { live = true; ctl.enabled = true; $('hud').hidden = false; $('cover').classList.add('gone'); $('back').hidden = false; save('style', m.id); if (location.hash !== '#' + m.id) history.replaceState(null, '', '#' + m.id); if (saved('info') !== '0' && innerWidth > 820) panel('info', true); note(st.life.wake, 14000); view.focus({ preventScroll: true }); }
   } catch (e) { console.error(e); $('v-years').textContent = 'This world could not be opened. Reload the page to try again.'; busy = false; return; }
   $('veil').classList.remove('on'); busy = false;
 }
@@ -58,7 +63,7 @@ $('b-styles').onclick = () => menu(true); $('back').onclick = () => menu(false);
 addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id === 'future') { if (live) menu(true); return ahead.show(true); } if (STYLES.some(s => s.id === id) && (id !== meta?.id || !live)) { ahead.show(false); enter(id); } });
 
 // ---------- panels ----------
-let noteT; const note = (s, ms = 9000) => { $('note').textContent = s; $('note').classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => $('note').classList.remove('on'), ms); };
+let noteT; const note = (s, ms = 9000) => { $('note').textContent = s; $('note').classList.toggle('on', !!s); clearTimeout(noteT); noteT = setTimeout(() => $('note').classList.remove('on'), ms); };
 const PANELS = { info: 'b-info', map: 'b-map', more: 'b-more' };
 function panel(id, want) { // info sits on the left and can stay open with another panel on wide screens
   for (const [p, b] of Object.entries(PANELS)) { const el = $(p); let on = !el.hidden; if (p === id) on = want ?? !on; else if (id === null || (id !== 'info' && p !== 'info') || innerWidth < 1100) on = false; el.hidden = !on; $(b).setAttribute('aria-expanded', on); }
@@ -82,7 +87,7 @@ for (const [id, c] of [['up', 'KeyE'], ['down', 'KeyQ']]) { $(id).onpointerdown 
 const setHour = h => { hour = h; $('hour').value = h; const m = Math.round(h * 60 / 5) * 5; $('time').textContent = String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }; $('hour').addEventListener('input', e => setHour(+e.target.value));
 const setSound = on => { try { on ? sound.start() : sound.stop(); } catch { on = false; } $('b-sound').setAttribute('aria-pressed', on); $('b-sound').textContent = on ? 'Sound on' : 'Sound off'; }; $('b-sound').onclick = () => { setSound(!sound.on); save('sound', sound.on ? 1 : 0); };
 $('quality').value = mode; $('quality').onchange = e => { mode = e.target.value; save('quality', mode); setQuality(mode === 'auto' ? 'mid' : mode); };
-addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'SELECT' || !live || busy) return; if (!$('cover').classList.contains('gone')) { if (e.code === 'Escape' || e.code === 'KeyT') menu(false); return; } const f = { KeyF: () => $('b-fly').click(), KeyI: () => panel('info'), KeyM: () => panel('map'), KeyN: () => $('b-sound').click(), KeyH: () => panel('more'), KeyT: () => menu(true), KeyP: () => { $('hud').classList.toggle('off'); panel(null); }, BracketLeft: () => neighbour(-1), BracketRight: () => neighbour(1), Escape: () => { panel(null); $('hud').classList.remove('off'); } }[e.code]; if (f) f(); else if (/^Digit[1-9]$/.test(e.code)) go(e.code[5] - 1); });
+addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'SELECT' || !live || busy) return; if (meet.open) { if (e.code === 'Escape' || e.code === 'KeyE' && e.target.tagName !== 'BUTTON') meet.close(); return; } if (e.code === 'KeyE' && meet.near && !ctl.fly) { e.preventDefault(); return meet.show(meet.near); } if (!$('cover').classList.contains('gone')) { if (e.code === 'Escape' || e.code === 'KeyT') menu(false); return; } const f = { KeyF: () => $('b-fly').click(), KeyI: () => panel('info'), KeyM: () => panel('map'), KeyN: () => $('b-sound').click(), KeyH: () => panel('more'), KeyT: () => menu(true), KeyP: () => { $('hud').classList.toggle('off'); panel(null); }, BracketLeft: () => neighbour(-1), BracketRight: () => neighbour(1), Escape: () => { panel(null); $('hud').classList.remove('off'); } }[e.code]; if (f) f(); else if (/^Digit[1-9]$/.test(e.code)) go(e.code[5] - 1); });
 
 // ---------- plan of the place ----------
 const plan = $('plan'), bg = document.createElement('canvas'), S = 560, W = 245, X = v => (v + W) / (2 * W) * S; bg.width = bg.height = S;
@@ -94,16 +99,16 @@ plan.onclick = e => { const r = plan.getBoundingClientRect(), x = (e.clientX - r
 const fwd = new THREE.Vector3(), foc = new THREE.Vector3(); let last = performance.now(), expo = 1, slow = 0, frame = 0, coverT = 0, bell = 0;
 function step(dt) {
   if (!world) return; t += dt; U.uTime.value = t % 3600; if ($('flow').checked && live) { let h = hour + dt * .045; if (h > 24) h = 4; setHour(h); } const fl = Math.floor(hour); if (fl !== bell) { if (live && Math.abs(fl - bell) === 1) sound.strike(1); bell = fl; }
-  if (live) { if ($('cover').classList.contains('gone')) ctl.update(dt); if (ctl.fly) { if ($('alt') !== document.activeElement || ctl.keys.size) $('alt').value = ctl.goal; $('meters').textContent = Math.max(0, Math.round(cam.position.y - Math.max(0, world.H(cam.position.x, cam.position.z)))) + ' m'; } }
+  if (live) { if ($('cover').classList.contains('gone') && !meet.update(dt)) ctl.update(dt); if (ctl.fly) { if ($('alt') !== document.activeElement || ctl.keys.size) $('alt').value = ctl.goal; $('meters').textContent = Math.max(0, Math.round(cam.position.y - Math.max(0, world.H(cam.position.x, cam.position.z)))) + ' m'; } }
   else { coverT += calm ? 0 : dt; const v = style.cover ?? { r: 60, y: 14, look: [0, 10, -20], a: .35 }, a = v.a + Math.sin(coverT * .06) * .2; cam.position.set(v.look[0] + Math.sin(a) * v.r, v.y, v.look[2] + Math.cos(a) * v.r); cam.lookAt(v.look[0], v.look[1] - 4, v.look[2]); }
   const p = cam.position, inside = inRoom(world.rooms, p); sky.set(hour, renderer); scene.fog.density *= 1 - .4 * THREE.MathUtils.smoothstep(p.y, 20, 90); cam.getWorldDirection(fwd); sky.dome.position.copy(p);
   const wantR = base * (p.y < 24 ? 1 : p.y < 60 ? 1.5 : 2.3); if (wantR !== reach) setReach(wantR); const nr = p.y > 24 ? .8 : .15; if (cam.near !== nr) { cam.near = nr; cam.updateProjectionMatrix(); } foc.copy(p).addScaledVector(fwd, reach * .5); foc.y = Math.max(0, Math.min(foc.y, 20)); const tx = reach * 2 / sh.mapSize.x * 8; foc.set(Math.round(foc.x / tx) * tx, Math.round(foc.y / tx) * tx, Math.round(foc.z / tx) * tx); sky.sun.target.position.copy(foc); sky.sun.position.copy(foc).addScaledVector(sky.dir, 260); sky.sun.target.updateMatrixWorld();
   const want = sky.exposure * (style.mood?.exposure ?? 1) * (inside ? 1.5 : 1); expo += (want - expo) * Math.min(1, dt * 2.2); renderer.toneMappingExposure = expo; if (composer) composer.bloom.strength = .1 + sky.night * .4;
-  world.update(dt, p); crowd?.update(dt, t, p); if (birds?.update(dt, t, p, sky.night)) sound.flutter(); if (live && ctl.stepped) sound.step(inside ? 1 : .3); sound.update(p, fwd, { night: sky.night, inside, height: p.y, drone: ctl.fly ? 1 + Math.min(1.5, Math.hypot(ctl.vel.x, ctl.vel.z) / 22) : 0 }); if (!$('map').hidden && frame % 6 === 0) drawMap();
+  world.update(dt, p); crowd?.update(dt, t, p); cast?.update(dt, p, meet.speaking); if (birds?.update(dt, t, p, sky.night)) sound.flutter(); if (live && ctl.stepped) sound.step(inside ? 1 : .3); sound.update(p, fwd, { night: sky.night, inside, height: p.y, drone: ctl.fly ? 1 + Math.min(1.5, Math.hypot(ctl.vel.x, ctl.vel.z) / 22) : 0 }); if (!$('map').hidden && frame % 6 === 0) drawMap();
 }
 const draw = () => level === 'high' && composer ? composer.render() : renderer.render(scene, cam), render = () => { if (level === 'high' || frame % (level === 'low' ? 3 : 2) === 0) renderer.shadowMap.needsUpdate = true; draw(); };
 function loop(now) { const raw = (now - last) / 1000; last = now; if (busy || document.hidden || ahead.open) return; frame++; step(Math.min(.05, raw)); render(); if (mode === 'auto' && frame > 60 && raw < .5) { slow = slow * .96 + (raw > .03 ? .04 : 0); if (slow > .7) { slow = 0; frame = 1; if (ratio > .85) { ratio = Math.max(.8, ratio * .82); size(); } else if (level !== 'low') setQuality('low').then(() => { ratio = .85; size(); }); else if (ratio > .6) { ratio = .6; size(); } } } }
 view.addEventListener('webglcontextlost', e => { e.preventDefault(); $('v-name').textContent = 'The graphics card reset'; $('v-years').textContent = 'Reload the page to continue.'; $('veil').classList.add('on'); });
 
-window.archi = { cam, ctl, step, render: () => { renderer.shadowMap.needsUpdate = true; draw(); }, setHour, setQuality, scene, renderer, sky, go, enter, setFly, STYLES, hold: () => renderer.setAnimationLoop(null), get world() { return world; }, get style() { return style; }, get meta() { return meta; }, get crowd() { return crowd; }, get busy() { return busy; }, get live() { return live; } };
+window.archi = { cam, ctl, step, render: () => { renderer.shadowMap.needsUpdate = true; draw(); }, setHour, setQuality, scene, renderer, sky, go, enter, setFly, STYLES, meet, get cast() { return cast; }, hold: () => renderer.setAnimationLoop(null), get world() { return world; }, get style() { return style; }, get meta() { return meta; }, get crowd() { return crowd; }, get busy() { return busy; }, get live() { return live; } };
 await setQuality(level); const want = location.hash.slice(1), deep = STYLES.some(s => s.id === want); if (!deep) await enter(STYLES.some(s => s.id === saved('style')) ? saved('style') : 'renaissance', { quiet: true }); if (!new URLSearchParams(location.search).has('hold')) renderer.setAnimationLoop(loop); if (deep) await enter(want); if (want === 'future') ahead.show(true); window.archi.ready = true;

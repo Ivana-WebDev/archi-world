@@ -1,5 +1,6 @@
 // The sixteen ages, in order. To add another: write a module next to this one and add an entry here.
 // font: display face; plate / accent: colours of the panels; about, materials, context, people: the short read shown in the world.
+import { homePlaces } from '../home.js';
 export const STYLES = [
   { id: 'ancient', name: 'Ancient', years: '3500–500 BC', where: 'A temple city on a great river', font: 'Marcellus', plate: '#3a2a1c', accent: '#e9b35c',
     about: 'The first monumental architecture. Temples and tombs were built to outlast people, so walls lean inward, columns stand close together, and long axes lead from bright courts into darker rooms.',
@@ -83,4 +84,4 @@ export const STYLES = [
     people: ['Zaha Hadid, Heydar Aliyev Center', 'Frank Gehry, Guggenheim Bilbao', 'Kazuyo Sejima and Ryue Nishizawa, SANAA', 'Diébédo Francis Kéré, Burkina Faso', 'Stefano Boeri, Bosco Verticale', 'Bjarke Ingels and Jeanne Gang'] },
 ];
 // A style is its centre (this folder) plus its district of public buildings (js/grand), joined here.
-export const load = id => Promise.all([import(`./${id}.js`), import(`../grand/${id}.js`)]).then(([{ default: s }, { default: g }]) => ({ ...s, grand: g, land: { ...s.land, flat: Math.max(s.land.flat ?? 165, 240) }, places: [...s.places, ...g.places], crowd: { ...s.crowd, count: s.crowd.count + (g.people ?? 34), spots: [...s.crowd.spots, ...g.spots] }, ground: (x, z) => g.ground?.(x, z) ?? s.ground(x, z) }));
+export const load = id => Promise.all([import(`./${id}.js`), import(`../grand/${id}.js`), import(`../life/${id}.js`)]).then(([{ default: s }, { default: g }, { default: l }]) => ({ ...s, grand: g, life: l, land: { ...s.land, flat: Math.max(s.land.flat ?? 165, 240) }, places: [...s.places, ...g.places, ...homePlaces(l.homes)], crowd: { ...s.crowd, count: s.crowd.count + (g.people ?? 34), spots: [...s.crowd.spots, ...g.spots] }, ground: (x, z) => g.ground?.(x, z) ?? s.ground(x, z) }));

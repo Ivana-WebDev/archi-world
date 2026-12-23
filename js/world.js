@@ -3,7 +3,10 @@ import * as THREE from 'three';
 import { Kit, rng } from './kit.js';
 import { clear } from './parts.js';
 import { avenue } from './civic.js';
-import { material, bakeLight, setRooms, NO_SHADOW, MATERIALS } from './light.js';
+import { home, stage } from './home.js';
+import { paint } from './paint.js';
+import { Controls } from './controls.js';
+import { material, picture, bakeLight, setRooms, NO_SHADOW, MATERIALS } from './light.js';
 
 export const LIMITS = { walk: 225, fly: 400 };
 const smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -28,8 +31,8 @@ function lightSquares(k, style, free) {
 export function construct(style) {
   const k = new Kit(); k.R = rng(style.seed ?? 11); k.H = landform(style.land); k.zone('land'); land(k, style); if (style.water) { const { y = -1.4, tint = '#3d7280', size = 1400 } = style.water; k.mat('water', tint).face([[-size, y, size], [size, y, size], [size, y, -size], [-size, y, -size]]); }
   const g = style.grand; k.zone('main'); k.mat('stone', '#ffffff');
-  if (g) { k.keepOut = (g.roads ?? []).map(([x0, z0, x1, z1, w = 9]) => { const m = w / 2 + 2; return [Math.min(x0, x1) - m, Math.min(z0, z1) - m, Math.max(x0, x1) + m, Math.max(z0, z1) + m]; }).filter(q => Math.min(q[2] - q[0], q[3] - q[1]) < 22); k.keepOut.push(...(g.open ?? [])); g.build(k); k.mat('stone', '#ffffff'); } // public buildings first, so that trees and houses keep clear of them
-  style.build(k); if (g) { k.zone('decor'); const free = clear(k, 1.1); for (const r of g.roads ?? []) avenue(k, r, g.road, free); g.decor?.(k, free); lightSquares(k, style, free); } return k.settle();
+  if (g) { k.keepOut = (g.roads ?? []).map(([x0, z0, x1, z1, w = 9]) => { const m = w / 2 + 2; return [Math.min(x0, x1) - m, Math.min(z0, z1) - m, Math.max(x0, x1) + m, Math.max(z0, z1) + m]; }).filter(q => Math.min(q[2] - q[0], q[3] - q[1]) < 22); k.keepOut.push(...(g.open ?? [])); for (const h of style.life?.homes ?? []) home(k, h); g.build(k); k.mat('stone', '#ffffff'); } // public buildings first, so that trees and houses keep clear of them
+  style.build(k); if (g) { k.zone('decor'); const free = clear(k, 1.1); for (const r of g.roads ?? []) avenue(k, r, g.road, free); g.decor?.(k, free); lightSquares(k, style, free); } k.settle(); const ctl = Object.create(Controls.prototype); ctl.load({ solids: k.solids, floors: k.floors, H: k.H, R: LIMITS.walk, far: LIMITS.fly }); stage(k, style, ctl); return k;
 }
 function geometry(b) { const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', b.p, 3], ['normal', b.n, 3], ['uv', b.u, 2], ['color', b.c, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); return g; }
 const casts = (n, zone) => zone !== 'land' && !NO_SHADOW.test(n);
@@ -43,6 +46,7 @@ export class World {
       for (const [mn, b] of Object.entries(d.zone)) { const m = new THREE.InstancedMesh(geometry(b), material(mn), 1); m.instanceMatrix = mAttr; m.instanceColor = mn === 'glass' ? gAttr : cAttr; m.count = n; m.name = d.name + ':' + mn; m.castShadow = casts(mn); m.receiveShadow = true; this.group.add(m); meshes.push(m); this.calls++; m.computeBoundingSphere(); }
       if (d.near) this.near.push({ d, meshes, mAttr, cAttr, gAttr, M: M.slice(), C: C.slice(), G: G.slice(), n }); this.tris += d.tris * n; }
     for (const v of k.movers) { const d = k.defs.get(v.name), g = new THREE.Group(); for (const [mn, b] of Object.entries(d.zone)) { const m = new THREE.Mesh(geometry(b), material(mn)); m.castShadow = casts(mn); m.receiveShadow = true; g.add(m); this.calls++; } const L = [0], P = v.loop ? [...v.path, v.path[0]] : v.path; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + P[i].distanceTo(P[i - 1])); this.movers.push({ ...v, g, P, L, s: v.offset * L.at(-1) }); this.group.add(g); }
+    this.arts = k.arts; this.cast = k.cast; for (const a of k.arts) if (a.flat) { const g = new THREE.PlaneGeometry(a.w, a.h); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(12).fill(1), 3)); const m = new THREE.Mesh(g, picture(paint(a.id))); m.applyMatrix4(a.m); m.receiveShadow = true; m.userData.own = true; this.group.add(m); this.calls++; }
     scene.add(this.group); setRooms(k.rooms); bakeLight(k.solids, k.lamps); this.update(0, new THREE.Vector3(), true);
   }
   update(dt, p, force) {
@@ -50,6 +54,6 @@ export class World {
     if (!force && this.at.distanceTo(p) < 7) return; this.at.copy(p); // small things are only drawn close to you
     for (const e of this.near) { const r = e.d.near * this.scale; let n = 0; for (let i = 0; i < e.n; i++) { if (Math.hypot(e.M[i * 16 + 12] - p.x, e.M[i * 16 + 13] - p.y, e.M[i * 16 + 14] - p.z) > r) continue; e.mAttr.array.set(e.M.subarray(i * 16, i * 16 + 16), n * 16); e.cAttr.array.set(e.C.subarray(i * 3, i * 3 + 3), n * 3); e.gAttr.array.set(e.G.subarray(i * 3, i * 3 + 3), n * 3); n++; } for (const a of [e.mAttr, e.cAttr, e.gAttr]) a.needsUpdate = true; for (const m of e.meshes) { m.count = n; m.visible = n > 0; } }
   }
-  dispose() { this.scene.remove(this.group); this.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); } }); }
+  dispose() { this.scene.remove(this.group); this.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (o.userData.own) { o.material.map.dispose(); o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); } }); }
 }
 export { MATERIALS };

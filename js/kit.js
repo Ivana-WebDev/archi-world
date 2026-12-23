@@ -110,7 +110,7 @@ export const topOf = o => Math.max(...o.map(p => p[1]));
 // ---------- the kit ----------
 export class Kit {
   constructor() {
-    Object.assign(this, { m: new THREE.Matrix4(), flip: false, zones: {}, defs: new Map(), solids: [], floors: [], lamps: [], seats: [], rooms: [], movers: [], tris: 0, R: rng(1) });
+    Object.assign(this, { m: new THREE.Matrix4(), flip: false, zones: {}, defs: new Map(), solids: [], floors: [], lamps: [], seats: [], rooms: [], movers: [], arts: [], cast: [], tris: 0, R: rng(1) });
     this.zone('main'); this.mat('stone', '#ffffff');
   }
   zone(z) { this.z = this.zones[z] ??= {}; this.b = null; return this; }
@@ -135,8 +135,9 @@ export class Kit {
     Object.assign(this, s, { b: null }); this.inDef--; return name;
   }
   put(name, x, y, z, ry = 0, o = {}) {
+    if (this.plots && !this.inside && !this.inDef) { const p = new V(x, 0, z).applyMatrix4(this.m); if (this.plots.some(q => p.x > q[0] && p.z > q[1] && p.x < q[2] && p.z < q[3])) return this; } // no trees or lamps in somebody’s living room
     const { s = 1, sy = 1, sx = 1, tint = null } = o, d = this.defs.get(name);
-    if (!d) { if (this.settled || this.inDef) throw new Error('no part called ' + name); (this.late ??= []).push([this.m.clone(), this.flip, [name, x, y, z, ry, o]]); return this; }
+    if (!d) { if (this.settled || this.inDef) throw new Error('no part called ' + name); (this.late ??= []).push([this.m.clone(), this.flip, [name, x, y, z, ry, o], this.inside]); return this; }
     const m = new THREE.Matrix4().makeRotationY(ry).scale(new V(s * sx * (this.flip ? -1 : 1), s * sy, s)).setPosition(x, y, z).premultiply(this.m);
     if (this.inDef) { // a part inside a part: copy its triangles in
       const N = new THREE.Matrix3().getNormalMatrix(m), a = new V(), t = tint && new THREE.Color(tint);
@@ -147,7 +148,7 @@ export class Kit {
     this.m = old; this.flip = of; return this;
   }
   // Places the parts that were used before they were modelled.
-  settle() { this.settled = true; const m = this.m, f = this.flip; for (const [M, F, a] of this.late ?? []) { this.m = M; this.flip = F; this.put(...a); } this.m = m; this.flip = f; this.late = []; return this; }
+  settle() { this.settled = true; const m = this.m, f = this.flip; for (const [M, F, a, home] of this.late ?? []) { this.inside = home; this.m = M; this.flip = F; this.put(...a); } this.m = m; this.flip = f; this.late = []; return this; }
   // Something that travels along a path of [x, y, z] points. loop: true for circuits, false to go back and forth.
   mover(name, path, speed, { loop = true, offset = 0, bob = 0, turn = 0 } = {}) { this.movers.push({ name, path: path.map(p => new V(...p).applyMatrix4(this.m)), speed, loop, offset, bob, turn }); return this; }
   // One convex polygon. ns gives smooth normals, uvs overrides the metre-based mapping.

@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { tex } from './textures.js';
 
-const ROOMS = 6, v4 = () => Array.from({ length: ROOMS }, () => new THREE.Vector4());
+export const ROOMS = 8;
+const  v4 = () => Array.from({ length: ROOMS }, () => new THREE.Vector4());
 export const U = { // shared by every material
   uVis: { value: null }, uVisMin: { value: new THREE.Vector3(-240, 0, -240) }, uVisSize: { value: new THREE.Vector3(480, 64, 480) }, uNoise: { value: null }, uBounce: { value: new THREE.Color() }, uDay: { value: 1 }, uLamp: { value: 0 }, uLit: { value: 0 }, uTime: { value: 0 }, uGlass: { value: 1 },
   uRa: { value: v4() }, uRb: { value: v4() }, uRc: { value: v4() }, uRn: { value: 0 } };
@@ -132,5 +133,7 @@ export const MATERIALS = {
   water: () => { const m = std({ roughness: .06, metalness: .1, envMapIntensity: 1.25 }, { color: '#include <color_fragment>\nfloat rp=texture2D(uNoise,vW.xz*.09+uTime*vec2(.008,.006)).g; diffuseColor.rgb*=.75+rp*.5;', key: 'water' }), old = m.onBeforeCompile; m.onBeforeCompile = s => { old(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{ vec2 a=texture2D(uNoise,vW.xz*.16+uTime*vec2(.02,.013)).gb,b=texture2D(uNoise,vW.xz*.37-uTime*vec2(.017,.024)).gb; float far=clamp(1.-length(vViewPosition)/260.,.12,1.); vec3 wn=normalize(vec3((a.x+b.y-1.)*.2*far,1.,(a.y+b.x-1.)*.2*far)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`); }; return m; },
   bark: surf('stucco', { roughness: 1 }, { weather: .6 }), leaf: leafy('leaf'), needle: leafy('needle'), blossom: leafy('blossom'), frond: () => std({ roughness: .6, ...two }, { vertex: sway('.06', '6.', '14.'), key: 'frond' }) };
 export const NO_SHADOW = /^(stained|stainedIn|glow|neon|water|clear|daylight|ground)$/;
+// A painted picture: rough, and lit like everything else in its room.
+export const picture = map => std({ map, roughness: .82 }, { emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*.12;', key: 'picture' });
 const cache = new Map();
 export function material(name) { U.uNoise.value ??= tex('noise'); if (!MATERIALS[name]) throw new Error('no material ' + name); if (!cache.has(name)) { const m = MATERIALS[name](); m.name = name; cache.set(name, m); } return cache.get(name); }
