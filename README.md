@@ -10,7 +10,11 @@ You wake up at home. Each world has two houses to walk into, a home and a worksh
 
 Each style has an info panel: about, how to recognise it, preferred materials, the context it was born from, artists and architects, great buildings with place and date, how it was built, words to know and what it left behind. It can be hidden, and stays hidden until you ask for it again.
 
-The starting page also has a door out of history: "Look into the future" leads to four doors in a white, undrawn place. `#future` opens the page directly. The first door opens on **Conformism**, about 2090: an overcrowded city built for work and shopping, where homes are tiny and beige, malls are palaces, advertisements are the only colour, and art is split between those who praise the grey and those who paint over it. Its people, works and brands are invented; its spiked benches are not. The second door opens on **Bio-technology**, about 2140: a low garden city on a clean river, where houses are grown and no two are alike, machines and plants share the work, and artists make gentle fun of the right angle. The third door opens on **Planetarism**, about 2262: one Earth without countries or money, a white and glass city with streets on four levels, a starport, and people who fill their plain homes with things from every age. Its lifts work by themselves: step on the plate and stand still. The fourth door opens on **Reconstructivism**, about 2079: a city that is being built again after a war. Shelters of rough concrete, small flats and quiet, expensive houses stand within sight of each other, the best buildings are public, one street lies underground, and two schools of painters argue about hope. The war is left unspecific on purpose. The page says that the four worlds are Ivana's own visions of hypothetical futures.
+The starting page also has a door out of history: "Look into the future" leads through the Cosmic Shell and then to four doors in a white, undrawn place. `#future` opens the page with the doors directly, and `#shell` the door of the shell.
+
+The Cosmic Shell is a pavilion designed by the author of this project and never built. From outside it is a sea shell of stained glass, mirror and chrome. Inside it is lined with black sound foam, every whorl is smaller than the last, and after the third one the lights go out. The walk plays by itself and lasts about two minutes: the door closes, only your heartbeat is left, visions of the four futures flash by with it, and at the end you stand before a mirror. The mirror uses the visitor's camera if they allow it. The picture is drawn on their own screen and is never stored or sent. Without a camera, a person looks back from the dark. Flashes follow the heartbeat and stay below three in a second, and visitors who ask their system for reduced motion get slow fades. "Skip" or Esc leads straight to the doors.
+
+The first door opens on **Conformism**, about 2090: an overcrowded city built for work and shopping, where homes are tiny and beige, malls are palaces, advertisements are the only colour, and art is split between those who praise the grey and those who paint over it. Its people, works and brands are invented; its spiked benches are not. The second door opens on **Bio-technology**, about 2140: a low garden city on a clean river, where houses are grown and no two are alike, machines and plants share the work, and artists make gentle fun of the right angle. The third door opens on **Planetarism**, about 2262: one Earth without countries or money, a white and glass city with streets on four levels, a starport, and people who fill their plain homes with things from every age. Its lifts work by themselves: step on the plate and stand still. The fourth door opens on **Reconstructivism**, about 2079: a city that is being built again after a war. Shelters of rough concrete, small flats and quiet, expensive houses stand within sight of each other, the best buildings are public, one street lies underground, and two schools of painters argue about hope. The war is left unspecific on purpose. The page says that the four worlds are Ivana's own visions of hypothetical futures.
 
 A future is made like a style, but its entry stands in `FUTURES` in `js/styles/index.js`. The doors open in the order of that list, and `js/future.js` holds what each one whispers.
 
@@ -55,6 +59,9 @@ Buildings, people, furniture, sounds and statues are made by code: there are no 
 | --- | --- |
 | `js/main.js` | Menu, panels, time of day, frame loop |
 | `js/future.js` | The four doors past the last age |
+| `js/shell.js` | The walk through the Cosmic Shell: timing, heartbeat, flashes, camera |
+| `js/shellform.js`, `js/bust.js` | The form and skins of the shell, the mirror, and the person in it |
+| `js/visions.js`, `visions/` | What flashes by in the dark: pictures, thoughts, sources |
 | `js/grow.js` | Growing things for Bio-technology: curved walls with holes, leaves, snail shells, winding paths and homes without a corner (`pod: true` on a home) |
 | `js/levels.js` | A city on several levels for Planetarism: curved skins, streets in the air, bridges, flights of stairs and lifts |
 | `js/shelter.js` | The building parts of Reconstructivism: vaults under earth, modules, ruins, blocks of flats and quiet villas |
@@ -101,5 +108,7 @@ npm run test:e2e   # the real page: menu, walking, walls, drone, info panel, tal
 To look at one spot while working on a style: `node tools/shoot.mjs gothic 2 --hour=21` writes a picture to `shots/`.
 
 ## Licences
+
+The photographs in `visions/` are listed in `js/visions.js`. All are in the public domain except the whale by Whit Welles, CC BY 3.0. The other pictures there are views of the four worlds.
 
 The photographs in `art/` are in the public domain or under a Creative Commons licence: `js/photos.js` names the source page and licence of each, and the panel in the world links to it. three.js (`vendor/`) is MIT. The fonts are under the SIL Open Font Licence, with the texts in `fonts/`. The famous buildings are free interpretations in the spirit of the originals, not measured copies.
