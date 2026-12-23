@@ -110,7 +110,7 @@ export const topOf = o => Math.max(...o.map(p => p[1]));
 // ---------- the kit ----------
 export class Kit {
   constructor() {
-    Object.assign(this, { m: new THREE.Matrix4(), flip: false, zones: {}, defs: new Map(), solids: [], floors: [], lamps: [], seats: [], rooms: [], movers: [], arts: [], cast: [], tris: 0, R: rng(1) });
+    Object.assign(this, { m: new THREE.Matrix4(), flip: false, zones: {}, defs: new Map(), solids: [], floors: [], lamps: [], seats: [], rooms: [], movers: [], lifts: [], arts: [], cast: [], tris: 0, R: rng(1) });
     this.zone('main'); this.mat('stone', '#ffffff');
   }
   zone(z) { this.z = this.zones[z] ??= {}; this.b = null; return this; }

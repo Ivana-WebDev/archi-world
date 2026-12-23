@@ -88,10 +88,15 @@ export const STYLES = [
 // Worlds that have not happened. They open through the doors in "Look into the future" (js/future.js), in this order, and are not on the line of ages.
 export const FUTURES = [
   { id: 'conformism', name: 'Conformism', years: 'A possible future, about 2090', where: 'A city built for work and shopping', font: 'Hanken Grotesk', plate: '#2e2c29', accent: '#d9d2c4',
-    about: 'The darkest of the three doors. Everything serves work, buying and getting there. Homes shrink and lose every trace of the people inside, while shops grow into palaces. Colour has left the walls and lives only in advertisements.',
+    about: 'The darkest door so far. Everything serves work, buying and getting there. Homes shrink and lose every trace of the people inside, while shops grow into palaces. Colour has left the walls and lives only in advertisements.',
     materials: ['Beige panels, all from one factory', 'Asphalt, steel pins and anti-climb mesh', 'Screens, the only thing with colour', 'Laminate that looks like nothing in particular'],
     context: 'Ninety million people share one city. Land is dear, the air is brown and parks earned nothing, so they went. Landlords wanted homes that offend no one, and companies wanted people who never sit down. Nobody planned the result. It was only always the cheapest option.',
     people: ['Aurel Blank and the Null School, who praise the grey (invented)', 'Ilse Marrow, who paints against it at night (invented)', 'Marta Quill, architect of the Hive (invented)', 'Victor Gruen, the real father of the mall, who came to hate it'] },
+  { id: 'planetarism', name: 'Planetarism', years: 'A possible future, about 2262', where: 'A city on four levels, on an Earth without borders', font: 'Jost', plate: '#1f3a52', accent: '#9fd8e6',
+    about: 'One planet, one people, no money. Fourteen billion citizens share a green, quiet Earth and send ships to other suns. Cities climb, and streets run above each other, full of benches, screens and talk. The architecture is calm and clear. The colour comes from the people, who wear, hang and use every age at once.',
+    materials: ['Clear glass that cleans itself', 'White shells, printed in one piece', 'Pale terrazzo from old concrete', 'Oak, brass and wool, for everything that hands touch'],
+    context: 'Hunger, war and smoke are history. When the borders opened, people feared that the past would be lost, so they agreed to look after it together. Rules are strict and mostly loved. Minds that were built are citizens as well. The Earth is full, and so the next step leads outwards.',
+    people: ['Anouk Sefa, architect of ships (invented)', 'Idris Vale, keeper of the levels (invented)', 'Lumen, an artificial citizen who paints (invented)', 'Kenzō Tange, Moshe Safdie and Antonio Sant’Elia, who drew parts of it long ago'] },
 ];
 // A famous room is looked at from its place in the list, along the same line.
 const seen = (views, places) => views.map(v => { if (v.eye) return v; const p = places.find(p => p[0] === v.at); if (!p) throw new Error('no place called ' + v.at); return { ...v, eye: p[1], aim: p[2] }; });

@@ -35,13 +35,13 @@ const VERT = `transformed=pose(position,1.); { float q=floor(aTag.b*8.+.5); vCol
 const SKINS = ['#e8b996', '#d49a72', '#b97a52', '#8a5636', '#f0c8a8', '#6b4128'], HAIR = ['#1d1613', '#3b2618', '#6b4526', '#a88552', '#9a9690', '#2a1c14'];
 // Finds open spots and the clear straight lines between them, so walkers need no hand-drawn routes.
 export function network(ctl, spots, R, reach = 34) {
-  const P = []; for (const [x, z, r = 14, n = 6] of spots) for (let i = 0, t = 0; i < n && t < 60; t++) { const a = R() * 6.283, q = Math.sqrt(R()) * r, X = x + Math.sin(a) * q, Z = z + Math.cos(a) * q; const g = ctl.ground(X, Z, 2.5); if (g < -.3 || Math.hypot(X, Z) > ctl.R || ctl.over(X, Z, .8).some(s => s.y1 > g + .3 && s.y0 < g + 1.9) || P.some(p => Math.hypot(p[0] - X, p[1] - Z) < 4)) continue; P.push([X, Z, g]); i++; }
+  const P = []; for (const [x, z, r = 14, n = 6, y = 0] of spots) for (let i = 0, t = 0; i < n && t < 60; t++) { const a = R() * 6.283, q = Math.sqrt(R()) * r, X = x + Math.sin(a) * q, Z = z + Math.cos(a) * q; const g = ctl.ground(X, Z, y + 2.5); if (g < -.3 || g < y - .6 || Math.hypot(X, Z) > ctl.R || ctl.over(X, Z, .8).some(s => s.y1 > g + .3 && s.y0 < g + 1.9) || P.some(p => Math.hypot(p[0] - X, p[1] - Z) < 4 && Math.abs(p[2] - g) < 2)) continue; P.push([X, Z, g]); i++; }
   const adj = P.map(() => []); const clear = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / .8); let y = a[2]; for (let i = 1; i < n; i++) { const t = i / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, g = ctl.ground(x, z, y + .5); if (Math.abs(g - y) > .5 || g < -.3) return false; y = g; if (ctl.over(x, z, .55).some(s => s.y1 > y + .3 && s.y0 < y + 1.9)) return false; } return Math.abs(b[2] - y) < .5; };
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) if (Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) < reach && adj[i].length < 6 && adj[j].length < 6 && clear(P[i], P[j])) { adj[i].push(j); adj[j].push(i); }
   return { P, adj };
 }
 export class Crowd {
-  // look: { robe, robes (share of people), hat, hats (share), tops, bots, hair }
+  // spots: [x, z, radius, how many, height of the street]. look: { robe, robes (share of people), hat, hats (share), tops, bots, hair }
   constructor(scene, ctl, spots, seats, count, look = {}, seed = 5, hosts = []) { // hosts: the people you can talk to, who need free space around them
     const R = this.R = rng(seed), net = this.net = network(ctl, spots, R), nodes = net.adj.map((a, i) => a.length ? i : -1).filter(i => i >= 0), pick = a => a[R() * a.length | 0]; this.scene = scene; this.ctl = ctl; this.list = [];
     const { robe = .46, robes = .4, hat = 'brim', hats = .15, bags = .15, tops = ['#e9e4d8', '#2f4a66', '#a63d33', '#d9b14a', '#5b7a68'], bots = ['#2c3a4e', '#4a4238', '#8c7d62'], hair = HAIR, robeTops = tops, robeBots = bots, match = 0 } = look;
