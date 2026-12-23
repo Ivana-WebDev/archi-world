@@ -42,12 +42,12 @@ export function network(ctl, spots, R, reach = 34) {
 }
 export class Crowd {
   // look: { robe, robes (share of people), hat, hats (share), tops, bots, hair }
-  constructor(scene, ctl, spots, seats, count, look = {}, seed = 5) {
+  constructor(scene, ctl, spots, seats, count, look = {}, seed = 5, hosts = []) { // hosts: the people you can talk to, who need free space around them
     const R = this.R = rng(seed), net = this.net = network(ctl, spots, R), nodes = net.adj.map((a, i) => a.length ? i : -1).filter(i => i >= 0), pick = a => a[R() * a.length | 0]; this.scene = scene; this.ctl = ctl; this.list = [];
     const { robe = .46, robes = .4, hat = 'brim', hats = .15, bags = .15, tops = ['#e9e4d8', '#2f4a66', '#a63d33', '#d9b14a', '#5b7a68'], bots = ['#2c3a4e', '#4a4238', '#8c7d62'], hair = HAIR, robeTops = tops, robeBots = bots, match = 0 } = look;
     if (nodes.length) for (let i = 0; i < count; i++) { const n = pick(nodes); this.list.push({ kind: 'walk', from: n, to: pick(net.adj[n]), u: R(), v: .95 + R() * .45, ph: R() * 6, w: 1 }); }
     for (const s of seats.map(s => [R(), s]).sort((a, b) => a[0] - b[0]).slice(0, Math.round(count * .5)).map(e => e[1])) this.list.push({ kind: 'sit', x: s[0], y: s[1], z: s[2], a: s[3], ph: R() * 6 });
-    for (let g = 0; g < count / 7 && nodes.length; g++) { const c = net.P[pick(nodes)], n = 2 + (R() * 2 | 0), b = R() * 6; for (let i = 0; i < n; i++) { const t = b + i / n * 6.283, x = c[0] + Math.sin(t) * .75, z = c[1] + Math.cos(t) * .75; if (!ctl.over(x, z, .4).length) this.list.push({ kind: 'stand', x, z, a: t + Math.PI, y: ctl.ground(x, z, c[2] + .5), ph: R() * 6 }); } }
+    for (let g = 0; g < count / 7 && nodes.length; g++) { const c = net.P[pick(nodes)]; if (hosts.some(h => Math.hypot(h.x - c[0], h.z - c[1]) < 6)) continue; const n = 2 + (R() * 2 | 0), b = R() * 6; for (let i = 0; i < n; i++) { const t = b + i / n * 6.283, x = c[0] + Math.sin(t) * .75, z = c[1] + Math.cos(t) * .75; if (!ctl.over(x, z, .4).length) this.list.push({ kind: 'stand', x, z, a: t + Math.PI, y: ctl.ground(x, z, c[2] + .5), ph: R() * 6 }); } }
     this.mesh = [0, robe].map((rb, q) => {
       const L = this.list.filter(p => (p.rb ??= R() < robes ? 1 : 0) === q), n = L.length, g = body(rb, hat), at = (nm, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * s), s); g.setAttribute(nm, a); return a; }, A = at('iA', 4), cols = ['iTop', 'iBot', 'iSkin', 'iHair'].map(c => at(c, 3)), c = new THREE.Color();
       L.forEach((p, i) => { p.m = q; p.i2 = i; p.h = .94 + R() * .13 - (q ? .04 : 0); p.flags = (R() < bags && p.kind === 'walk' ? 1 : 0) + (R() < hats ? 2 : 0); const top = pick(q ? robeTops : tops), bot = q && R() < match ? top : pick(q ? robeBots : bots); [top, bot, pick(SKINS), pick(hair)].forEach((v, j) => { c.set(v); cols[j].setXYZ(i, c.r, c.g, c.b); }); });

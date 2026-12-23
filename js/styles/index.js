@@ -1,5 +1,6 @@
 // The sixteen ages, in order. To add another: write a module next to this one and add an entry here.
 // font: display face; plate / accent: colours of the panels; about, materials, context, people: the short read shown in the world.
+import { MORE } from '../life/more.js';
 import { VIEWS } from '../life/views.js';
 import { homePlaces } from '../home.js';
 export const STYLES = [
@@ -87,4 +88,4 @@ export const STYLES = [
 // A famous room is looked at from its place in the list, along the same line.
 const seen = (views, places) => views.map(v => { if (v.eye) return v; const p = places.find(p => p[0] === v.at); if (!p) throw new Error('no place called ' + v.at); return { ...v, eye: p[1], aim: p[2] }; });
 // A style is its centre (this folder) plus its district of public buildings (js/grand), joined here.
-export const load = id => Promise.all([import(`./${id}.js`), import(`../grand/${id}.js`), import(`../life/${id}.js`)]).then(([{ default: s }, { default: g }, { default: l }]) => ({ ...s, grand: g, life: { ...l, views: seen(VIEWS[id], [...s.places, ...g.places]) }, land: { ...s.land, flat: Math.max(s.land.flat ?? 165, 240) }, places: [...s.places, ...g.places, ...homePlaces(l.homes)], crowd: { ...s.crowd, count: s.crowd.count + (g.people ?? 34), spots: [...s.crowd.spots, ...g.spots] }, ground: (x, z) => g.ground?.(x, z) ?? s.ground(x, z) }));
+export const load = id => Promise.all([import(`./${id}.js`), import(`../grand/${id}.js`), import(`../life/${id}.js`)]).then(([{ default: s }, { default: g }, { default: l }]) => ({ ...s, grand: g, life: { ...l, people: [...l.people, ...MORE[id]], views: seen(VIEWS[id], [...s.places, ...g.places]) }, land: { ...s.land, flat: Math.max(s.land.flat ?? 165, 240) }, places: [...s.places, ...g.places, ...homePlaces(l.homes)], crowd: { ...s.crowd, count: s.crowd.count + (g.people ?? 34), spots: [...s.crowd.spots, ...g.spots] }, ground: (x, z) => g.ground?.(x, z) ?? s.ground(x, z) }));
