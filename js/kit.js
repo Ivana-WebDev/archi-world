@@ -151,11 +151,11 @@ export class Kit {
   settle() { this.settled = true; const m = this.m, f = this.flip; for (const [M, F, a, home] of this.late ?? []) { this.inside = home; this.m = M; this.flip = F; this.put(...a); } this.m = m; this.flip = f; this.late = []; return this; }
   // Something that travels along a path of [x, y, z] points. loop: true for circuits, false to go back and forth.
   mover(name, path, speed, { loop = true, offset = 0, bob = 0, turn = 0 } = {}) { this.movers.push({ name, path: path.map(p => new V(...p).applyMatrix4(this.m)), speed, loop, offset, bob, turn }); return this; }
-  // One convex polygon. ns gives smooth normals, uvs overrides the metre-based mapping.
-  face(pts, ns, uvs) {
+  // One convex polygon. ns gives smooth normals, uvs overrides the metre-based mapping, cols gives each corner its own colour.
+  face(pts, ns, uvs, cols) {
     const b = this.buf(), w = pts.map(p => new V(p[0], p[1], p[2]).applyMatrix4(this.m));
     let N = null; if (ns) { if (this.nmOf !== this.m) { this.nmOf = this.m; this.nm = new THREE.Matrix3().getNormalMatrix(this.m); } N = ns.map(n => new V(n[0], n[1], n[2]).applyMatrix3(this.nm).normalize()); }
-    if (this.flip) { w.reverse(); N?.reverse(); uvs = uvs && [...uvs].reverse(); }
+    if (this.flip) { w.reverse(); N?.reverse(); uvs = uvs && [...uvs].reverse(); cols = cols && [...cols].reverse(); }
     const f = new V();
     for (let i = 0, j = w.length - 1; i < w.length; j = i++) { // Newell normal
       f.x += (w[j].y - w[i].y) * (w[j].z + w[i].z); f.y += (w[j].z - w[i].z) * (w[j].x + w[i].x); f.z += (w[j].x - w[i].x) * (w[j].y + w[i].y);
@@ -164,8 +164,8 @@ export class Kit {
     const flat = Math.abs(f.y) > 0.8, h = Math.hypot(f.x, f.z) || 1, tx = f.z / h, tz = -f.x / h;
     const uv = (p, i) => uvs ? uvs[i] : flat ? [p.x, p.z] : [p.x * tx + p.z * tz, p.y / Math.max(0.3, h)];
     for (let i = 1; i < w.length - 1; i++) for (const k of [0, i, i + 1]) {
-      const n = N ? N[k] : f, t = uv(w[k], k);
-      b.p.push(w[k].x, w[k].y, w[k].z); b.n.push(n.x, n.y, n.z); b.u.push(t[0], t[1]); b.c.push(this.c.r, this.c.g, this.c.b);
+      const n = N ? N[k] : f, t = uv(w[k], k), c = cols ? cols[k] : this.c;
+      b.p.push(w[k].x, w[k].y, w[k].z); b.n.push(n.x, n.y, n.z); b.u.push(t[0], t[1]); b.c.push(c.r, c.g, c.b);
     }
   }
   box(x0, y0, z0, x1, y1, z1, skip = '') {

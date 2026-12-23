@@ -5,7 +5,7 @@ const CLOSED = [
   'There are footprints in the dust. All of them come out. None of them go in.',
 ];
 // What an open door lets through. The world is named only once it has been touched.
-const OPEN = { conformism: 'It opens at once, as doors in shops do. Warm air, a jingle, and a grey light that comes from nowhere. Someone has written on the frame: “Mind the bench.”' };
+const OPEN = { conformism: 'It opens at once, as doors in shops do. Warm air, a jingle, and a grey light that comes from nowhere. Someone has written on the frame: “Mind the bench.”', biotech: 'There is no handle, only a warm hollow where a hand fits. You smell rain, and hear bees and far away a flute. Then the door does not open. It unfolds.' };
 const NAMES = ['The first door', 'The second door', 'The third door'], WAIT = 'It gives a hand’s width, and no more. Not yet.';
 
 export function future({ root, cover, worlds, onOpen, onClose, onEnter }) {
