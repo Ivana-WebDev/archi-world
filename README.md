@@ -6,6 +6,8 @@ Ancient · Classical · Byzantine · Islamic · Romanesque · Gothic · Renaissa
 
 Every world has its everyday streets and, around them, three or four grand public buildings of the age: palaces, theatres, stations, libraries, stadiums, great domes. Several can be entered.
 
+You wake up at home. Each world has two houses to walk into, a home and a workshop, furnished in the style of the age. Three people of the time are waiting to talk, most of them its best known architects and artists, and real works of art hang and stand in the rooms. Walk up to a person, a work or a famous interior and press E, or click it: the view moves in and a panel tells you why it matters. The conversations are imagined, based on what is known about each person. The works are redrawn and remodelled in code, so small details differ from the originals.
+
 Each style has an info panel: about, how to recognise it, preferred materials, the context it was born from, artists and architects, great buildings with place and date, how it was built, words to know and what it left behind. It can be hidden, and stays hidden until you ask for it again.
 
 The starting page also has a door out of history: "Look into the future" leads to three closed doors. The worlds behind them are not built yet. Their text is in `index.html` and `js/future.js`, and `#future` opens the page directly.
@@ -30,7 +32,8 @@ A link can open a style directly: `http://localhost:8080/#gothic`.
 | Drag | Look around. Double-click locks the mouse, Esc frees it |
 | Shift | Go faster |
 | F | Take off or land the drone |
-| E, Q | Drone up and down |
+| E | On foot: talk to the person or look closely at the work in front of you. A click does the same |
+| E, Q | In the air: up and down |
 | I | Show or hide the info |
 | M | Map and places |
 | T | Choose a style |
@@ -60,6 +63,11 @@ Everything you see is made by code: there are no 3D models, photos or recordings
 | `js/styles/facts.js` | The longer read for each style |
 | `js/styles/*.js` | One file for each style: its centre, mood, sound and crowd |
 | `js/grand/*.js` | One file for each style: its grand public buildings and street décor |
+| `js/life/<id>.js` | One file for each style: its two homes, its people and what they say, its works of art |
+| `js/life/views.js` | Famous rooms inside the public buildings, with their text |
+| `js/home.js`, `js/furnish.js` | Shell of a house you can enter, and the furniture |
+| `js/paint.js`, `js/sculpt.js`, `js/clay.js` | The pictures, the objects and statues, and the tool that models soft shapes |
+| `js/cast.js`, `js/meet.js` | The people you can talk to, and the close-up view with its panel |
 | `js/civic.js` | Pieces for the grand buildings: avenues, seating, drums, horsemen, lions |
 
 ## Add a style
@@ -67,16 +75,17 @@ Everything you see is made by code: there are no 3D models, photos or recordings
 1. Add an entry to `js/styles/index.js`: name, years, colours, font and the info text. Add the longer read to `js/styles/facts.js`.
 2. Write `js/styles/<id>.js`. It exports the mood, sound, crowd, eight places and a `build(k)` function. The shortest existing style is a good one to copy.
 3. Write `js/grand/<id>.js` with the grand buildings, their avenues, places and décor.
-4. Run `npm run thumbs <id>` for its menu picture.
-5. Add its name to the list in `tests/unit.test.mjs` and run the tests.
+4. Write `js/life/<id>.js` with two homes, three people and the art, and add a famous room to `js/life/views.js`.
+5. Run `npm run thumbs <id>` for its menu picture.
+6. Add its name to the list in `tests/unit.test.mjs` and run the tests.
 
 ## Test it
 
 ```sh
 npm install        # only needed for the browser tests and pictures
 npx playwright install chromium
-npm test           # every style: text, geometry, and whether each place can be reached on foot
-npm run test:e2e   # the real page: menu, walking, walls, drone, info panel, phone layout
+npm test           # every style: text, geometry, and whether each place, person and work can be reached on foot
+npm run test:e2e   # the real page: menu, walking, walls, drone, info panel, talking, looking closely, phone layout
 ```
 
 To look at one spot while working on a style: `node tools/shoot.mjs gothic 2 --hour=21` writes a picture to `shots/`.

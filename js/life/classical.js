@@ -18,7 +18,7 @@ const people = [
 ];
 const domus = {
   id: 'home-a', name: 'Your house in Pompeii red', note: 'Home. Painted walls instead of windows, a mosaic floor, and couches for dining lying down.', x: 50, z: 50, ry: PI, w: 14, d: 8.4, h: 3.7, out: ['stucco', '#f0e2c6'], inn: POMPEII, floor: ['mosaic', '#efe6d4'], ceil: ['render', '#efe4cc'], beams: ['wood', '#6a4028'], door: { x: -1, w: 1.6, h: 2.7, leaf: WOOD, frame: .2 }, wins: [-4.9, 2.8, 5.2], win: { w: .8, h: .7, y: 2.3, nx: 3, ny: 2, bar: .04, bars: ['iron', '#4a3a30'], frame: .08 }, split: 2.2, roof: 'gable', rh: 2, trim: ['smooth', '#efe4cf'], plinthH: .9, cornice: .4, color: '#c98f74', light: 1.4,
-  from: [-5.7, 1.8, -1.3], look: [.6, 1.3, -6.4],
+  from: [-5.4, 1.8, -1.5], look: [.6, 1.3, -6.4],
   facade(k, { a }) { k.mat('stucco', '#b5402c').box(-a, .9, 0, a, 1.5, .03); },
   furnish(k, b) {
     const { L, R, B, F, S: s } = b; band(k, b, .13, .8, BLACK); band(k, b, .8, .88, GOLD); band(k, b, 2.9, 3.04, ['paint', '#e9dcbc']); k.at(0, 0, 0, 0, () => { frames(k, L + .1, -3.4, 2, 1.05, 2.75, B + .01, GOLD, .03, .3); frames(k, -1.6, s - .2, 2, 1.05, 2.75, B + .01, GOLD, .03, .3); }); for (const [x, z] of [[-4.1, -5.3], [-.9, -5.3], [-4.1, -2.6], [-.9, -2.6]]) pillar(k, x, z, 3.5, .15, ['stucco', '#f1e6cf'], { cap: ['paint', '#dcae4c'] });

@@ -4,7 +4,8 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from '../tools/serve.mjs';
-import { STYLES } from '../js/styles/index.js';
+import './three.mjs';
+const { STYLES } = await import('../js/styles/index.js');
 
 const PORT = 7700 + Math.floor(Math.random() * 400), URL0 = `http://127.0.0.1:${PORT}/`, only = process.env.STYLE?.split(','); let server, browser;
 before(async () => { server = await serve(PORT); browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); });
@@ -51,6 +52,17 @@ describe('using it', { concurrency: 3 }, () => {
     const said = new Set(); for (const i of [0, 1, 2]) { await page.locator('.door').nth(i).click(); assert.equal(await page.locator('.door[aria-pressed=true]').count(), 1); said.add(await page.locator('#whisper').innerText()); } assert.equal(said.size, 3);
     await page.keyboard.press('Escape'); await shown(false); assert.equal(new URL(page.url()).hash, ''); await page.locator('.beyond').click(); await shown(true); await page.locator('#return').click(); await shown(false); await page.locator('.era[data-id=ancient]').click(); await page.waitForFunction(() => archi.live && !archi.busy, null, { timeout: 60000 }); assert.ok(await room.isHidden()); assert.deepEqual(errors, []); await close();
     const direct = await open('#future'); assert.ok(await direct.page.locator('#future').isVisible()); await direct.close();
+  });
+  // Stands in front of the first thing with this name and lets half a second pass.
+  const face = (page, name) => page.evaluate(name => { const A = archi, it = A.meet.items.find(i => i.name === name), a = it.p ? it.p.a : Math.atan2(it.n.x, it.n.z); for (const d of [1.8, 1.4, 2.2]) for (const u of [0, .5, -.5, 1, -1]) { if (A.meet.near === it) return; const w = it.view ? 0 : a + (it.flat ? u * .5 : u), x = it.view ? it.eye.x : it.at.x + Math.sin(w) * d, z = it.view ? it.eye.z : it.at.z + Math.cos(w) * d; A.ctl.place([x, (it.view ? it.eye.y : A.ctl.ground(x, z, it.at.y - .5) + 1.7), z], it.at.toArray()); for (let i = 0; i < 8; i++) A.step(.1); } }, name);
+  test('talk to somebody, look closely at a picture and at a famous room', { timeout: 200000 }, async () => {
+    const { page, errors, close } = await open('#renaissance'), box = page.locator('#meet'), act = page.locator('#act'); await face(page, 'Leonardo da Vinci'); assert.match(await act.innerText(), /Talk to Leonardo/); const before = await pos(page); await page.keyboard.press('KeyE'); await pass(page, 2); assert.ok(await box.isVisible()); assert.match(await box.innerText(), /1452 to 1519/);
+    const hello = await box.locator('.say').innerText(); await box.locator('.ask button').nth(1).click(); assert.notEqual(await box.locator('.say').innerText(), hello); await page.keyboard.press('Escape'); await pass(page, 2); assert.ok(await box.isHidden()); const back = await pos(page); assert.ok(Math.hypot(back[0] - before[0], back[1] - before[1], back[2] - before[2]) < .05, 'back where you stood');
+    await face(page, 'Mona Lisa'); await page.evaluate(() => { archi.meet.offer(null); }); const at = await page.evaluate(() => { const v = archi.meet.items.find(i => i.name === 'Mona Lisa').at.clone().project(archi.cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }); await page.mouse.click(...at); await pass(page, 2); assert.match(await box.innerText(), /why it matters[\s\S]*Louvre/i, 'a click on the picture opens it'); await box.locator('[data-close]').click(); await pass(page, 2); assert.ok(await box.isHidden());
+    await face(page, 'A dome drawn with a compass'); assert.match(await act.innerText(), /dome/); await act.click(); await pass(page, 2); assert.match(await box.innerText(), /where to find it/i); await page.locator('#m-back').click(); await pass(page, 2); await page.keyboard.down('KeyW'); await pass(page, 1); await page.keyboard.up('KeyW'); assert.ok(await box.isHidden()); assert.deepEqual(errors, []); await close();
+  });
+  test('talking works on a phone', { timeout: 200000 }, async () => {
+    const { page, errors, close } = await open('#midcentury', { size: [390, 780], hasTouch: true, isMobile: true }); await face(page, 'Ray Eames'); await page.locator('#act').tap(); await pass(page, 2); await page.waitForFunction(() => document.getElementById('meet').getAnimations().every(a => a.playState === 'finished')); const b = await page.locator('#meet').boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= 391 && b.y > 200 && b.y + b.height <= 781, 'the panel leaves room for the face'); await page.locator('#meet .ask button').first().tap(); assert.match(await page.locator('#meet .say').innerText(), /Charles/); await page.locator('#meet [data-close]').tap(); await pass(page, 2); assert.ok(await page.locator('#meet').isHidden()); assert.deepEqual(errors, []); await close();
   });
   test('works on a phone', { timeout: 200000 }, async () => {
     const { page, errors, close } = await open('#modernism', { size: [390, 780], hasTouch: true, isMobile: true }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out sideways');

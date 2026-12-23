@@ -2,7 +2,8 @@
 import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { serve } from './serve.mjs';
-import { STYLES } from '../js/styles/index.js';
+import '../tests/three.mjs';
+const { STYLES } = await import('../js/styles/index.js');
 
 // Which place makes the best picture. The first one is used where nothing is named, and a list of six numbers is a free camera.
 const PICK = { classical: [3, 7, 66, 0, 8, -20], romanesque: [4, 6, 60, 0, 11, 0], artnouveau: 1, contemporary: 1 };
