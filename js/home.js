@@ -25,7 +25,7 @@ export function home(k, o) {
     k.mat(...rmat); if (roof === 'gable') k.gable(-a, -d, a, 0, H, rh, { over: .45, wall: out[0], tint: out[1] }); else if (roof === 'hip') k.hip(-a, -d, a, 0, H, rh, .5); else if (roof === 'flat') { k.box(-a + .2, H - .05, -d + .2, a - .2, H + .03, -.2, 'd'); if (rh) { k.mat(...out); for (const q of [[-a, -d, a, -d + .25], [-a, -.25, a, 0], [-a, -d + .25, -a + .25, -.25], [a - .25, -d + .25, a, -.25]]) k.box(q[0], H, q[1], q[2], H + rh, q[3], 'd'); } } else if (roof === 'slab') k.box(-a - rh, H, -d - rh, a + rh, H + .28, rh); if (chimney) { k.mat(...out).box(a - 1.5, H, -d + .5, a - .7, H + rh + .9, -d + 1.3); }
     // solid parts and light
     k.solid(-a, -t, D.x - D.w / 2, 0, H); k.solid(D.x + D.w / 2, -t, a, 0, H); k.solid(-a, -d, a, -d + t, H); k.solid(-a, -d, -a + t, 0, H); k.solid(a - t, -d, a, 0, H); k.cover(-a, -d, a, 0, h, H + (roof === 'flat' || roof === 'slab' ? .4 : rh * .7)); k.room(-a + t * .5, -.1, -d + t * .5, a - t * .5, h + .02, -t * .5, color, light);
-    facade?.(k, { a, d, H, h, D }); const seats = k.seats.length; furnish?.(k, { a, d, h, L: -a + t, R: a - t, B: -d + t, F: -t, S: split }); k.seats.length = seats; // nobody else sits in your house
+    facade?.(k, { a, d, H, h, D }); const seats = k.seats.length; k.homeId = id; furnish?.(k, { a, d, h, L: -a + t, R: a - t, B: -d + t, F: -t, S: split }); k.homeId = null; k.seats.length = seats; // nobody else sits in your house
   }); k.zone('main'); k.inside = false;
 }
 
