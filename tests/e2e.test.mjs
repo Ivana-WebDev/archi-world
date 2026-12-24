@@ -117,6 +117,14 @@ describe('using it', { concurrency: 3 }, () => {
     await touch('touchStart', 560); for (let y = 540; y > 100; y -= 20) await touch('touchMove', y); await touch('touchEnd'); await page.waitForFunction(() => document.getElementById('cover').scrollTop > 200, null, { timeout: 5000 });
     await page.evaluate(() => document.querySelector('.era.beyond').scrollIntoView({ block: 'end' })); const b = await page.locator('.era.beyond').boundingBox(); assert.ok(b.y >= 0 && b.y + b.height <= 641, 'the last card can be reached'); assert.deepEqual(errors, []); await close();
   });
+  test('on a phone every top button shows its whole label, in an age and in a future', { timeout: 200000 }, async () => {
+    for (const [id, count] of [['classical', 7], ['conformism', 8]]) {
+      const { page, errors, close } = await open('#' + id, { size: [360, 640], hasTouch: true, isMobile: true }); await page.locator('#b-sound').tap();
+      for (const width of [320, 360, 412, 640, 880]) { await page.setViewportSize({ width, height: 640 });
+        const r = await page.evaluate(() => { const all = [...document.querySelectorAll('nav button')].filter(b => !b.hidden), text = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }, nav = document.querySelector('nav').getBoundingClientRect(), name = text(document.getElementById('s-name')); return { count: all.length, cut: all.filter(b => { const t = text(b), o = b.getBoundingClientRect(); return t.left < o.left + 2 || t.right > o.right - 2 || o.right > innerWidth || o.height < 44; }).map(b => b.textContent), clear: name.top >= nav.bottom || name.right <= nav.left }; });
+        assert.deepEqual(r, { count, cut: [], clear: true }, `${id} at ${width}`); }
+      assert.deepEqual(errors, []); await close(); }
+  });
   test('works on a phone', { timeout: 200000 }, async () => {
     const { page, errors, close } = await open('#modernism', { size: [390, 780], hasTouch: true, isMobile: true }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out sideways');
     for (const id of ['b-styles', 'b-info', 'b-fly', 'b-map', 'stick', 'hour']) { const b = await page.locator('#' + id).boundingBox(); assert.ok(b && b.x >= 0 && b.x + b.width <= 391 && b.y + b.height <= 781, id + ' is on the screen'); }
