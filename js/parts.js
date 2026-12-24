@@ -54,6 +54,12 @@ export function figure(k, x, y, z, h = 1.8, ry = 0, { arm = true, base = 0 } = {
   if (base) { k.box(x - h * .22, y, z - h * .22, x + h * .22, y + base, z + h * .22); k.box(x - h * .27, y, z - h * .27, x + h * .27, y + base * .14, z + h * .27); k.box(x - h * .26, y + base * .92, z - h * .26, x + h * .26, y + base, z + h * .26); k.post(x, z, h * .28, y + base + h); } k.put(n, x, y + base, z, ry, { s: h / 1.82 }); return k;
 }
 
+// A band of carved walking figures on a wall that faces +z. The rows are stretched to fit the height exactly.
+export function frieze(k, x0, y0, x1, y1, z, { rows = 1, tint = '#efe2c8' } = {}) {
+  const u = 1.4 * rows / (y1 - y0), w = (x1 - x0) * u, v = 1.4 * rows;
+  return k.mat('procession', tint).face([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], null, [[0, 0], [w, 0], [w, v], [0, v]]);
+}
+
 // ---------- openings ----------
 // Defines a window that is set against a wall. The frame stands proud, so the glass reads as recessed.
 export function win(k, name, { w = 1.1, h = 1.9, type = 'flat', frame = ['smooth', '#e9e2d2'], t = .14, deep = .16, nx = 2, ny = 3, bar = .05, bars = ['paint', '#e8e4da'], glass = 'glass', sill = true, hood = null, key: ks = false, shutters = null, balcony = null, lace = 0, near = 0, ears = false } = {}) {

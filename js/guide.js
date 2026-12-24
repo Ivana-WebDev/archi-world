@@ -3,20 +3,20 @@ import * as THREE from 'three';
 const $ = id => document.getElementById(id), V = THREE.Vector3, el = (tag, textContent, className = '') => Object.assign(document.createElement(tag), { textContent, className });
 const metres = d => d < 10 ? `${Math.max(1, Math.round(d))} m` : `${Math.round(d / 5) * 5} m`;
 
-// The shortest way on foot from one spot to another on a 1 m grid, moving as the walker does and riding lifts. Returns [x, y, z] points, or null.
-export function route(ctl, from, to, { near = 2.2, limit = 90000 } = {}) {
-  const key = (i, j, y) => (i + 600) * 1201 + j + 600 + Math.round(y / 1.5 + 8) * 2e6, far = (x, y, z) => Math.hypot(x - to.x, z - to.z) + Math.abs(y - to.y) * .5, heap = [], up = n => { let i = heap.push(n) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p].f <= n.f) break; heap[i] = heap[p]; i = p; } heap[i] = n; }, down = () => { const top = heap[0], n = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1].f < heap[c].f) c++; if (heap[c].f >= n.f) break; heap[i] = heap[c]; i = c; } heap[i] = n; } return top; };
-  const best = new Map(), add = (i, j, y, g, back) => { const k = key(i, j, y); if (best.has(k) && best.get(k) <= g) return; best.set(k, g); up({ i, j, y, g, k, back, f: g + far(i, y, j) * 1.15 }); }, i0 = Math.round(from.x), j0 = Math.round(from.z);
-  for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const p = { x: i0 + a, z: j0 + b }; ctl.collide(p, from.y, .3); if (Math.hypot(p.x - i0 - a, p.z - j0 - b) < .3) { const y = ctl.ground(p.x, p.z, from.y + .7); if (Math.abs(y - from.y) < .8) add(i0 + a, j0 + b, y, Math.hypot(a, b), null); } }
+// The shortest way on foot from one spot to another on a grid of 1 m, moving as the walker does and riding lifts. Returns [x, y, z] points, or null.
+export function route(ctl, from, to, { near = 2.2, limit = 90000, cell = 1 } = {}) {
+  const key = (i, j, y) => (i + 1200) * 2401 + j + 1200 + Math.round(y / 1.5 + 8) * 6e6, far = (x, y, z) => Math.hypot(x - to.x, z - to.z) + Math.abs(y - to.y) * .5, heap = [], up = n => { let i = heap.push(n) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p].f <= n.f) break; heap[i] = heap[p]; i = p; } heap[i] = n; }, down = () => { const top = heap[0], n = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1].f < heap[c].f) c++; if (heap[c].f >= n.f) break; heap[i] = heap[c]; i = c; } heap[i] = n; } return top; };
+  const best = new Map(), add = (i, j, y, g, back) => { const k = key(i, j, y); if (best.has(k) && best.get(k) <= g) return; best.set(k, g); up({ i, j, y, g, k, back, f: g + far(i * cell, y, j * cell) * 1.15 }); }, i0 = Math.round(from.x / cell), j0 = Math.round(from.z / cell);
+  for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const x = (i0 + a) * cell, z = (j0 + b) * cell, p = { x, z }; ctl.collide(p, from.y, .3); if (Math.hypot(p.x - x, p.z - z) < .3) { const y = ctl.ground(p.x, p.z, from.y + .7); if (Math.abs(y - from.y) < .8) add(i0 + a, j0 + b, y, Math.hypot(a, b) * cell, null); } }
   for (let n = 0; heap.length && n < limit; n++) {
-    const c = down(); if (best.get(c.k) < c.g) continue;
-    if (Math.hypot(c.i - to.x, c.j - to.z) < near && Math.abs(c.y - to.y) < 1) { const out = []; for (let q = c; q; q = q.back) out.push([q.i, q.y, q.j]); return out.reverse(); }
-    for (const l of ctl.lifts) if (Math.hypot(l.x - c.i, l.z - c.j) < l.r - .3 && l.levels.some(h => Math.abs(h - c.y) < .4)) for (const h of l.levels) if (Math.abs(h - c.y) > .4) add(c.i, c.j, h, c.g + 12, c);
+    const c = down(), cx = c.i * cell, cz = c.j * cell; if (best.get(c.k) < c.g) continue;
+    if (Math.hypot(cx - to.x, cz - to.z) < near && Math.abs(c.y - to.y) < 1) { const out = []; for (let q = c; q; q = q.back) out.push([q.i * cell, q.y, q.j * cell]); return out.reverse(); }
+    for (const l of ctl.lifts) if (Math.hypot(l.x - cx, l.z - cz) < l.r - .3 && l.levels.some(h => Math.abs(h - c.y) < .4)) for (const h of l.levels) if (Math.abs(h - c.y) > .4) add(c.i, c.j, h, c.g + 12, c);
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { // two half steps, so that thin walls and stairs are noticed
-      let x = c.i, z = c.j, y = c.y, ok = true; for (let s = 0; s < 2 && ok; s++) { x += a / 2; z += b / 2; const p = { x, z }; ctl.collide(p, y, .32); if (Math.hypot(p.x - x, p.z - z) > .24) { ok = false; break; } y = ctl.ground(x, z, y + .7); if (ctl.wet(x, z, y)) ok = false; } if (ok && Math.hypot(x, z) < ctl.R) { let tight = 0; if (ctl.over(x, z, .9).some(s => s.y1 > y + .5 && s.y0 < y + 1.6)) tight = .8; /* rather down the middle of the street */ add(x, z, y, c.g + 1 + tight, c); }
+      let x = cx, z = cz, y = c.y, ok = true; for (let s = 0; s < 2 && ok; s++) { x += a * cell / 2; z += b * cell / 2; const p = { x, z }; ctl.collide(p, y, .32); if (Math.hypot(p.x - x, p.z - z) > .24) { ok = false; break; } y = ctl.ground(x, z, y + .7); if (ctl.wet(x, z, y)) ok = false; } if (ok && Math.hypot(x, z) < ctl.R) { let tight = 0; if (ctl.over(x, z, .9).some(s => s.y1 > y + .5 && s.y0 < y + 1.6)) tight = .8; /* rather down the middle of the street */ add(c.i + a, c.j + b, y, c.g + cell * (1 + tight), c); }
     }
   }
-  return null;
+  return cell > .5 ? route(ctl, from, to, { near, limit: limit * 2, cell: .5 })?.filter((_, i) => i % 2 === 0) ?? null : null; // a door that stands askew may need a finer grid
 }
 
 export class Guide {
@@ -30,7 +30,8 @@ export class Guide {
     this.follow(null); this.id = meta.id; this.met = new Set((this.keep.load('met.' + meta.id) ?? '').split(',').filter(Boolean)); this.colour = new THREE.Color(meta.accent); this.box.replaceChildren(); this.rows.replaceChildren();
     this.list = world.cast.map(p => {
       const sign = el('div', '', 'sign'), dot = el('i', ''), text = el('span', p.name), far = el('em', ''); text.append(far); sign.append(dot, text); this.box.append(sign);
-      const row = el('div', '', 'one'), show = el('button', '', 'show'), jump = el('button', 'Go there', 'jump'), dist = el('em', ''); show.append(el('b', p.name), el('span', p.role), dist); show.title = 'Show the way'; jump.setAttribute('aria-label', `Go to ${p.name} now`); show.onclick = () => this.follow(this.to?.p === p ? null : this.list.find(q => q.p === p), true); jump.onclick = () => this.jump(p); row.append(show, jump); this.rows.append(row);
+      const row = el('div', '', 'one'), show = el('button', '', 'show'), jump = el('button', 'Go there', 'jump'), dist = el('em', ''); show.append(el('b', p.name), el('span', p.role), dist); show.title = 'Show the way'; jump.setAttribute('aria-label', `Go to ${p.name} now`); show.onclick = () => { this.follow(this.to?.p === p ? null : this.list.find(q => q.p === p), true); if (this.to && innerWidth < 720) $('people').querySelector('[data-close]').click(); }; // on a phone the list would hide the way
+       jump.onclick = () => this.jump(p); row.append(show, jump); this.rows.append(row);
       return { p, sign, far, row, show, dist };
     }); this.count();
   }

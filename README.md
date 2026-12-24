@@ -4,9 +4,11 @@ A walkable, flyable 3D world in the browser. Pick one of sixteen architecture st
 
 Ancient · Classical · Byzantine · Islamic · Romanesque · Gothic · Renaissance · Baroque · Rococo · Neoclassical · Art Nouveau · Early Modernism · Mid-century modern · Brutalism · Postmodernism · Contemporary
 
-Every world has its everyday streets and, around them, three or four grand public buildings of the age: palaces, theatres, stations, libraries, stadiums, great domes. Several can be entered.
+Every world has its everyday streets and, around them, four or five grand public buildings of the age: palaces, theatres, stations, libraries, stadiums, great domes. Many can be entered. Each of the sixteen styles also has a newer quarter of its own, with a square, houses around it and a landmark: a town hall and a hospital, a saltworks, the Glasgow School of Art, a spiral museum with its ramp, a power station that you can hike over.
 
-You wake up at home. Each world has two houses to walk into, a home and a workshop, furnished in the style of the age. Five people of the time are waiting to talk, most of them its best known architects and artists, and real works of art hang and stand in the rooms. Walk up to a person, a work or a famous interior and press E, or click it: the view moves in and a panel tells you why it matters. The conversations are imagined, based on what is known about each person. Pictures are photographs of the originals. Statues and objects are remodelled in code, so small details differ. Much of the furniture and many things in the streets can be looked at closely in the same way.
+You wake up at home. Each style has three houses to walk into, furnished in the style of the age. Eight or nine people of the time are waiting to talk, most of them its best known architects and artists, from Imhotep to Gaudí and Le Corbusier (people from everyday life are invented, and say so), and real works of art hang and stand in the rooms. Walk up to a person, a work or a famous interior and press E, or click it: the view moves in and a panel tells you why it matters. The conversations are imagined, based on what is known about each person. Pictures are photographs of the originals. Statues and objects are remodelled in code, so small details differ. Much of the furniture and many things in the streets can be looked at closely in the same way.
+
+Nobody has to search for them. Signs float over everybody you can talk to, dots show them on the map, and the People panel (G) lists them all. Choose a name, and lights on the ground lead you there on foot, through doors, over stairs and into lifts, or jump there at once. The list remembers whom you have met. The signs can be switched off under Options.
 
 Each style has an info panel: about, how to recognise it, preferred materials, the context it was born from, artists and architects, great buildings with place and date, how it was built, words to know and what it left behind. It can be hidden, and stays hidden until you ask for it again.
 
@@ -44,6 +46,7 @@ A link can open a style directly: `http://localhost:8080/#gothic`.
 | E, Q | In the air: up and down |
 | I | Show or hide the info |
 | M | Map and places |
+| G | People to meet, and the way to them |
 | T | Choose a style |
 | [ and ] | Earlier or later style |
 | 1 to 9 | Go to one of the first nine places. All of them are under Places |
@@ -80,6 +83,8 @@ Buildings, people, furniture, sounds and statues are made by code: there are no 
 | `js/styles/*.js` | One file for each style: its centre, mood, sound and crowd |
 | `js/grand/*.js` | One file for each style: its grand public buildings and street décor |
 | `js/life/<id>.js` | One file for each style: its two homes, its people and what they say, its works of art |
+| `js/more/<id>.js`, `js/more/kit.js` | One file for each of the sixteen styles: its newer quarter with a landmark, a third house, more people, art and things to look at. Joined to the rest by `enrich` in `js/styles/index.js` |
+| `js/guide.js` | Finding people: signs, the list, dots on the map, the shortest way on foot and its lights |
 | `js/extra/<id>.js` | For the four futures only: added buildings, homes, people and art, joined to the rest in `js/styles/index.js` |
 | `js/extra/room.js`, `js/panes.js` | A furnished public hall to build with, and the living screens of Bio-technology |
 | `js/life/more.js` | Two more people for each style |
@@ -97,8 +102,9 @@ Buildings, people, furniture, sounds and statues are made by code: there are no 
 2. Write `js/styles/<id>.js`. It exports the mood, sound, crowd, eight places and a `build(k)` function. The shortest existing style is a good one to copy.
 3. Write `js/grand/<id>.js` with the grand buildings, their avenues, places and décor.
 4. Write `js/life/<id>.js` with two homes, three people and the art, two more people in `js/life/more.js`, and add a famous room to `js/life/views.js`.
-5. Run `npm run thumbs <id>` for its menu picture.
-6. Add its name to the list in `tests/unit.test.mjs` and run the tests.
+5. Write `js/more/<id>.js` with a newer quarter: a landmark, a third house, three more people, two works of art and about eight things to look at.
+6. Run `npm run thumbs <id>` for its menu picture.
+7. Add its name to the list in `tests/unit.test.mjs` and run the tests.
 
 ## Test it
 
