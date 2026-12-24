@@ -17,6 +17,7 @@
   <header id="title"><h2 id="s-name"></h2><p id="s-years"></p></header>
   <nav aria-label="Controls">
     <button id="b-styles" title="Choose a style (T)">Styles</button>
+    <button id="b-doors" title="Back to the four doors (O)" hidden>Doors</button>
     <button id="b-info" aria-expanded="false" title="About this style (I)">Info</button>
     <button id="b-fly" aria-pressed="false" title="Fly or walk (F)">Fly</button>
     <button id="b-map" aria-expanded="false" title="Map and places (M)">Places</button>
@@ -37,7 +38,7 @@
   <label for="quality">Picture quality</label>
   <select id="quality"><option value="auto">Automatic</option><option value="low">Light, for older machines</option><option value="mid">Standard</option><option value="high">High, with soft shading and glow</option></select>
   <label class="row"><input type="checkbox" id="flow"> Let the day pass by itself</label>
-  <dl><dt>W A S D</dt><dd>Move</dd><dt>Drag</dt><dd>Look around (double-click to lock the mouse, Esc to free it)</dd><dt>Shift</dt><dd>Go faster</dd><dt>E or click</dt><dd>Talk to someone, or look closer at art</dd><dt>F</dt><dd>Take off or land the drone</dd><dt>E, Q</dt><dd>Drone up and down</dd><dt>I</dt><dd>Show or hide the info</dd><dt>T</dt><dd>Choose a style</dd><dt>[ and ]</dt><dd>Earlier or later style</dd><dt>1 to 9</dt><dd>Go to a place</dd><dt>P</dt><dd>Hide everything for a photo</dd></dl>
+  <dl><dt>W A S D</dt><dd>Move</dd><dt>Drag</dt><dd>Look around (double-click to lock the mouse, Esc to free it)</dd><dt>Shift</dt><dd>Go faster</dd><dt>E or click</dt><dd>Talk to someone, or look closer at art</dd><dt>F</dt><dd>Take off or land the drone</dd><dt>E, Q</dt><dd>Drone up and down</dd><dt>I</dt><dd>Show or hide the info</dd><dt>T</dt><dd>Choose a style</dd><dt>O</dt><dd>In a future: back to the four doors</dd><dt>[ and ]</dt><dd>Earlier or later style</dd><dt>1 to 9</dt><dd>Go to a place</dd><dt>P</dt><dd>Hide everything for a photo</dd></dl>
 </aside>
 
 <aside id="meet" hidden aria-labelledby="m-name"><button class="x" data-close aria-label="Close">×</button><p id="m-kind"></p><h2 id="m-name"></h2><p id="m-years"></p><div id="m-body"></div><button id="m-back">Step back</button></aside>
@@ -61,7 +62,7 @@
     <svg id="skyline" viewBox="0 0 600 130" aria-hidden="true"><path d="M0 129H18L62 62L106 129H122V84H118L152 68L186 84H182V129M132 129V86M143 129V86M152 129V86M161 129V86M172 129V86M182 129H204V92H212C212 58 268 58 268 92H276V129M240 66V54M276 129H292V70L302 26L312 70V129M312 92H338V129M325 92V82M338 129H356V78H366C368 48 402 48 404 78H414V129M385 55V44M414 129H432V20H462V129M432 38H462M432 56H462M432 74H462M432 92H462M432 110H462M462 129H480C486 60 500 34 512 129H536"/><path class="lost" d="M536 129H600"/></svg>
     <div id="doors" role="group" aria-label="Four doors"></div>
   </div>
-  <div class="floor"><p id="whisper" role="status"><span>Four doors. Go on, touch one.</span></p><button id="return">Back to the sixteen ages</button><p class="credit">Photographs in the shell are in the public domain, from Wikimedia Commons, except the <a href="https://commons.wikimedia.org/wiki/File:Humpback_stellwagen_edit.jpg" target="_blank" rel="noopener">whale</a> by Whit Welles, <a href="https://creativecommons.org/licenses/by/3.0" target="_blank" rel="noopener">CC BY 3.0</a>.</p><p class="mark">Done by Ivana Beshlikj Zdravkovska with Claude - 2026</p></div>
+  <div class="floor"><p id="whisper" role="status"><span>Four doors. Go on, touch one.</span></p><div class="ways"><button id="return">Back to the sixteen ages</button><button id="stay" hidden></button></div><p class="credit">Photographs in the shell are in the public domain, from Wikimedia Commons, except the <a href="https://commons.wikimedia.org/wiki/File:Humpback_stellwagen_edit.jpg" target="_blank" rel="noopener">whale</a> by Whit Welles, <a href="https://creativecommons.org/licenses/by/3.0" target="_blank" rel="noopener">CC BY 3.0</a>.</p><p class="mark">Done by Ivana Beshlikj Zdravkovska with Claude - 2026</p></div>
 </section>
 <section id="shell" hidden tabindex="-1" aria-label="The cosmic shell">
   <div id="sh-white"></div>
