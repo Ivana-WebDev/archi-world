@@ -2,6 +2,8 @@
 import { hall } from '../parts.js';
 import { site } from '../civic.js';
 import { FLOOR } from '../furnish.js';
+import { dome } from '../grow.js';
+import { screen } from '../panes.js';
 
 export const PI = Math.PI, TAU = PI * 2;
 export const NOTE = 'Invented for this world. Neither the work nor the artist exists.';
@@ -19,3 +21,8 @@ export function room(k, name, x, z, ry, { w, d, h, door = [2.4, 3.2], out, inn, 
 export function indoors(k, h, fn) { k.zone(h.id); k.at(h.x, h.y ?? 0, h.z, h.ry ?? 0, () => { k.homeId = h.id; fn(); k.homeId = null; }); return k.zone('main'); }
 // Something built in that has no piece of furniture of its own, so that it can still be looked at (js/life/things.js, 'a.name').
 export const own = (k, kind, x, z, ry, w, h, d, y = FLOOR) => k.at(x, y, z, ry, () => (k.pieces ??= []).push({ home: k.homeId, kind, w, h, d, m: k.m.clone() }));
+// A pebble-shaped screen in the wall of a grown home of height H (js/grow.js, podHome). It follows the wall, which leans in towards the top.
+export function homeScreen(k, rad, H, q, n, { y = 1.75, w = 1.5, h = 1.1, d = .5 } = {}) {
+  const P = dome(rad, H), on = (a, Y, e = 0) => { const p = P(((a + TAU) % TAU) / TAU, P.at(Math.max(.05, Y))), r = Math.hypot(p[0], p[2]), f = (r - d - e) / r; return [p[0] * f, Y, p[2] * f]; }, r = rad(q) - d;
+  screen(k, (u, v, e = 0) => on(q - u * w / 2 / r, y + v * h / 2, e), n); k.keep(() => k.mat('neon', '#1fbd88').tube([on(q, y - h / 2), on(q + .03, .6), on(q, .1)], .018, 5)); const c = on(q, y); own(k, 'screen', c[0], c[2], q + PI, w, h, .3, y - h / 2);
+}
