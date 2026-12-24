@@ -17,15 +17,19 @@
   <header id="title"><h2 id="s-name"></h2><p id="s-years"></p></header>
   <nav aria-label="Controls">
     <button id="b-styles" title="Choose a style (T)">Styles</button>
+    <button id="b-doors" title="Back to the four doors (O)" hidden>Doors</button>
     <button id="b-info" aria-expanded="false" title="About this style (I)">Info</button>
     <button id="b-fly" aria-pressed="false" title="Fly or walk (F)">Fly</button>
     <button id="b-map" aria-expanded="false" title="Map and places (M)">Places</button>
+    <button id="b-people" aria-expanded="false" title="Find people to talk to (G)">People</button>
     <button id="b-sound" aria-pressed="false" title="Sound (N)">Sound off</button>
     <button id="b-more" aria-expanded="false" title="Settings and keys (H)">Options</button>
   </nav>
   <div id="clock"><button id="prev" aria-label="Earlier style">‹</button><label for="hour"><output id="time" for="hour">12:00</output></label><input id="hour" type="range" min="4" max="24" step="0.05" value="12" aria-label="Time of day"><button id="next" aria-label="Later style">›</button></div>
   <div id="stick" aria-hidden="true"><i></i></div>
   <div id="lift" role="group" aria-label="Height"><output id="meters" for="alt">0 m</output><button id="up" aria-label="Go up">Up</button><input id="alt" type="range" min="2" max="180" step="1" value="20" aria-label="Height in metres" aria-orientation="vertical"><button id="down" aria-label="Go down">Down</button></div>
+  <div id="signs" aria-hidden="true"></div>
+  <button id="way" hidden title="Stop showing the way"><i id="way-a"></i><span><b id="way-n"></b><em id="way-d"></em></span><u>×</u></button>
   <p id="note" role="status"></p>
   <button id="act" hidden></button>
 </div>
@@ -33,11 +37,13 @@
 <aside id="info" hidden aria-labelledby="i-name"><button class="x" data-close aria-label="Hide info">×</button><h2 id="i-name"></h2><p id="i-years"></p><p id="i-about"></p><h3>How to recognise it</h3><ul id="i-look"></ul><h3>Preferred materials</h3><ul id="i-materials"></ul><h3>Born from</h3><p id="i-context"></p><h3>Artists and architects</h3><ul id="i-people"></ul>
   <details open><summary>Great buildings</summary><dl id="i-works"></dl></details><details><summary>How it was built</summary><p id="i-how"></p></details><details><summary>Words to know</summary><dl id="i-words"></dl></details><details><summary>What it left behind</summary><p id="i-after"></p></details></aside>
 <aside id="map" hidden aria-label="Map and places"><button class="x" data-close aria-label="Close places">×</button><canvas id="plan" width="560" height="560"></canvas><div id="places"></div></aside>
+<aside id="people" hidden aria-labelledby="folk-t"><button class="x" data-close aria-label="Close people">×</button><h2 id="folk-t">People to meet</h2><p id="folk-n" role="status"></p><div id="folk"></div></aside>
 <aside id="more" hidden aria-label="Options"><button class="x" data-close aria-label="Close options">×</button>
   <label for="quality">Picture quality</label>
   <select id="quality"><option value="auto">Automatic</option><option value="low">Light, for older machines</option><option value="mid">Standard</option><option value="high">High, with soft shading and glow</option></select>
   <label class="row"><input type="checkbox" id="flow"> Let the day pass by itself</label>
-  <dl><dt>W A S D</dt><dd>Move</dd><dt>Drag</dt><dd>Look around (double-click to lock the mouse, Esc to free it)</dd><dt>Shift</dt><dd>Go faster</dd><dt>E or click</dt><dd>Talk to someone, or look closer at art</dd><dt>F</dt><dd>Take off or land the drone</dd><dt>E, Q</dt><dd>Drone up and down</dd><dt>I</dt><dd>Show or hide the info</dd><dt>T</dt><dd>Choose a style</dd><dt>[ and ]</dt><dd>Earlier or later style</dd><dt>1 to 9</dt><dd>Go to a place</dd><dt>P</dt><dd>Hide everything for a photo</dd></dl>
+  <label class="row"><input type="checkbox" id="signs-on" checked> Signs over people you can talk to</label>
+  <dl><dt>W A S D</dt><dd>Move</dd><dt>Drag</dt><dd>Look around (double-click to lock the mouse, Esc to free it)</dd><dt>Shift</dt><dd>Go faster</dd><dt>E or click</dt><dd>Talk to someone, or look closer at art</dd><dt>F</dt><dd>Take off or land the drone</dd><dt>E, Q</dt><dd>Drone up and down</dd><dt>I</dt><dd>Show or hide the info</dd><dt>G</dt><dd>Find people to talk to</dd><dt>T</dt><dd>Choose a style</dd><dt>O</dt><dd>In a future: back to the four doors</dd><dt>[ and ]</dt><dd>Earlier or later style</dd><dt>1 to 9</dt><dd>Go to a place</dd><dt>P</dt><dd>Hide everything for a photo</dd></dl>
 </aside>
 
 <aside id="meet" hidden aria-labelledby="m-name"><button class="x" data-close aria-label="Close">×</button><p id="m-kind"></p><h2 id="m-name"></h2><p id="m-years"></p><div id="m-body"></div><button id="m-back">Step back</button></aside>
@@ -61,7 +67,7 @@
     <svg id="skyline" viewBox="0 0 600 130" aria-hidden="true"><path d="M0 129H18L62 62L106 129H122V84H118L152 68L186 84H182V129M132 129V86M143 129V86M152 129V86M161 129V86M172 129V86M182 129H204V92H212C212 58 268 58 268 92H276V129M240 66V54M276 129H292V70L302 26L312 70V129M312 92H338V129M325 92V82M338 129H356V78H366C368 48 402 48 404 78H414V129M385 55V44M414 129H432V20H462V129M432 38H462M432 56H462M432 74H462M432 92H462M432 110H462M462 129H480C486 60 500 34 512 129H536"/><path class="lost" d="M536 129H600"/></svg>
     <div id="doors" role="group" aria-label="Four doors"></div>
   </div>
-  <div class="floor"><p id="whisper" role="status"><span>Four doors. Go on, touch one.</span></p><button id="return">Back to the sixteen ages</button><p class="credit">Photographs in the shell are in the public domain, from Wikimedia Commons, except the <a href="https://commons.wikimedia.org/wiki/File:Humpback_stellwagen_edit.jpg" target="_blank" rel="noopener">whale</a> by Whit Welles, <a href="https://creativecommons.org/licenses/by/3.0" target="_blank" rel="noopener">CC BY 3.0</a>.</p><p class="mark">Done by Ivana Beshlikj Zdravkovska with Claude - 2026</p></div>
+  <div class="floor"><p id="whisper" role="status"><span>Four doors. Go on, touch one.</span></p><div class="ways"><button id="return">Back to the sixteen ages</button><button id="stay" hidden></button></div><p class="credit">Photographs in the shell are in the public domain, from Wikimedia Commons, except the <a href="https://commons.wikimedia.org/wiki/File:Humpback_stellwagen_edit.jpg" target="_blank" rel="noopener">whale</a> by Whit Welles, <a href="https://creativecommons.org/licenses/by/3.0" target="_blank" rel="noopener">CC BY 3.0</a>.</p><p class="mark">Done by Ivana Beshlikj Zdravkovska with Claude - 2026</p></div>
 </section>
 <section id="shell" hidden tabindex="-1" aria-label="The cosmic shell">
   <div id="sh-white"></div>
