@@ -102,6 +102,13 @@ describe('using it', { concurrency: 3 }, () => {
   test('talking works on a phone', { timeout: 200000 }, async () => {
     const { page, errors, close } = await open('#midcentury', { size: [390, 780], hasTouch: true, isMobile: true }); await face(page, 'Ray Eames'); await page.locator('#act').tap(); await pass(page, 2); await page.waitForFunction(() => document.getElementById('meet').getAnimations().every(a => a.playState === 'finished')); const b = await page.locator('#meet').boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= 391 && b.y > 200 && b.y + b.height <= 781, 'the panel leaves room for the face'); await page.locator('#meet .ask button').first().tap(); assert.match(await page.locator('#meet .say').innerText(), /Charles/); await page.locator('#meet [data-close]').tap(); await pass(page, 2); assert.ok(await page.locator('#meet').isHidden()); assert.deepEqual(errors, []); await close();
   });
+  test('on a phone the starting page scrolls down to every whole card', async () => {
+    const { page, errors, close } = await open('', { size: [400, 640], hasTouch: true, isMobile: true }), cdp = await page.context().newCDPSession(page), touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y == null ? [] : [{ x: 200, y }] });
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('.era')].every(e => e.scrollHeight <= e.clientHeight && e.getBoundingClientRect().right <= innerWidth && e.getBoundingClientRect().left >= 0)), 'no card is cut off');
+    assert.ok(await page.evaluate(() => document.querySelector('h1').getBoundingClientRect().top >= 0), 'the title is in view');
+    await touch('touchStart', 560); for (let y = 540; y > 100; y -= 20) await touch('touchMove', y); await touch('touchEnd'); await page.waitForFunction(() => document.getElementById('cover').scrollTop > 200, null, { timeout: 5000 });
+    await page.evaluate(() => document.querySelector('.era.beyond').scrollIntoView({ block: 'end' })); const b = await page.locator('.era.beyond').boundingBox(); assert.ok(b.y >= 0 && b.y + b.height <= 641, 'the last card can be reached'); assert.deepEqual(errors, []); await close();
+  });
   test('works on a phone', { timeout: 200000 }, async () => {
     const { page, errors, close } = await open('#modernism', { size: [390, 780], hasTouch: true, isMobile: true }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out sideways');
     for (const id of ['b-styles', 'b-info', 'b-fly', 'b-map', 'stick', 'hour']) { const b = await page.locator('#' + id).boundingBox(); assert.ok(b && b.x >= 0 && b.x + b.width <= 391 && b.y + b.height <= 781, id + ' is on the screen'); }
