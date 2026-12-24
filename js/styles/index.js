@@ -2,7 +2,9 @@
 // font: display face; plate / accent: colours of the panels; about, materials, context, people: the short read shown in the world.
 import { MORE } from '../life/more.js';
 import { VIEWS } from '../life/views.js';
+import { THINGS } from '../life/things.js';
 import { homePlaces } from '../home.js';
+import { rng } from '../kit.js';
 export const STYLES = [
   { id: 'ancient', name: 'Ancient', years: '3500–500 BC', where: 'A temple city on a great river', font: 'Marcellus', plate: '#3a2a1c', accent: '#e9b35c',
     about: 'The first monumental architecture. Temples and tombs were built to outlast people, so walls lean inward, columns stand close together, and long axes lead from bright courts into darker rooms.',
@@ -110,5 +112,15 @@ export const FUTURES = [
 ];
 // A famous room is looked at from its place in the list, along the same line.
 const seen = (views, places) => views.map(v => { if (v.eye) return v; const p = places.find(p => p[0] === v.at); if (!p) throw new Error('no place called ' + v.at); return { ...v, eye: p[1], aim: p[2] }; });
-// A style is its centre (this folder) plus its district of public buildings (js/grand), joined here.
-export const load = id => Promise.all([import(`./${id}.js`), import(`../grand/${id}.js`), import(`../life/${id}.js`)]).then(([{ default: s }, { default: g }, { default: l }]) => ({ ...s, grand: g, life: { ...l, people: [...l.people, ...MORE[id] ?? []], views: seen(VIEWS[id], [...s.places, ...g.places]) }, land: { ...s.land, flat: Math.max(s.land.flat ?? 165, 240) }, places: [...s.places, ...g.places, ...homePlaces(l.homes)], crowd: { ...s.crowd, count: s.crowd.count + (g.people ?? 34), spots: [...s.crowd.spots, ...g.spots] }, ground: (x, z) => g.ground?.(x, z) ?? s.ground(x, z) }));
+// Styles with a newer quarter in js/more: a landmark, streets, a third house, three more people, art and things to look at.
+const RICHER = new Set(STYLES.map(s => s.id)), apart = f => k => { const R = k.R; k.R = rng(29); f(k); k.R = R; } /* its own dice, so that the older parts of a town stay as they were */, both = (a, b) => (k, free) => { a?.(k, free); b?.(k, free); };
+function enrich(s, g, l, m) {
+  if (!m) return [s, g, l];
+  return [{ ...s, walk: m.walk ?? 285, land: { ...s.land, flat: 300, ...m.land } }, { ...g, roads: [...g.roads ?? [], ...m.roads ?? []], open: [...g.open ?? [], ...m.open ?? []], spots: [...g.spots, ...m.spots], places: [...g.places, ...m.places], people: (g.people ?? 34) + (m.crowd ?? 26), ground: (x, z) => m.ground?.(x, z) ?? g.ground?.(x, z), build: both(apart(m.build), g.build), after: m.after, decor: both(g.decor, m.decor) },
+    { ...l, art: { ...l.art, ...m.art }, people: [...l.people, ...m.people], homes: [...l.homes, m.home(l.homes)], show: [...l.show ?? [], ...m.show ?? []], more: m.things }];
+}
+// A style is its centre (this folder) plus its district of public buildings (js/grand), its homes (js/life) and its newer quarter (js/more), joined here.
+export const load = async id => {
+  const [s0, g0, l0, m] = (await Promise.all([import(`./${id}.js`), import(`../grand/${id}.js`), import(`../life/${id}.js`), RICHER.has(id) ? import(`../more/${id}.js`) : null])).map(q => q?.default), [s, g, l] = enrich(s0, g0, l0, m);
+  return { ...s, grand: g, life: { ...l, things: { ...THINGS[id], ...l.more }, people: [...l0.people, ...MORE[id] ?? [], ...m?.people ?? []], views: seen(VIEWS[id], [...s.places, ...g.places]) }, land: { ...s.land, flat: Math.max(s.land.flat ?? 165, 240) }, places: [...s.places, ...g.places, ...homePlaces(l.homes)], crowd: { ...s.crowd, count: s.crowd.count + (g.people ?? 34), spots: [...s.crowd.spots, ...g.spots] }, ground: (x, z) => g.ground?.(x, z) ?? s.ground(x, z) };
+};
