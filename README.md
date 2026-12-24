@@ -16,6 +16,8 @@ The Cosmic Shell is a pavilion designed by the author of this project and never 
 
 The first door opens on **Conformism**, about 2090: an overcrowded city built for work and shopping, where homes are tiny and beige, malls are palaces, advertisements are the only colour, and art is split between those who praise the grey and those who paint over it. Its people, works and brands are invented; its spiked benches are not. The second door opens on **Bio-technology**, about 2140: a low garden city on a clean river, where houses are grown and no two are alike, machines and plants share the work, and artists make gentle fun of the right angle. The third door opens on **Planetarism**, about 2100: one Earth without countries or money, a white and glass city with streets on four levels, a shipyard where the first ship to the stars is being built, and people who fill their plain homes with things from every age. Its lifts work by themselves: step on the plate and stand still. The fourth door opens on **Reconstructivism**, about 2079: a city that is being built again after a war. Shelters of rough concrete, small flats and quiet, expensive houses stand within sight of each other, the best buildings are public, one street lies underground, and two schools of painters argue about hope. The war is left unspecific on purpose. The page says that the four worlds are Ivana's own visions of hypothetical futures.
 
+Each future also has architects and artists who explain it, in buildings added later: an open gallery of protest, a very rich home and a 9 m² one in Conformism; the House of Patterns in Bio-technology; the Museum of Human History and two neighbours with opposite tastes in Planetarism; the House of Law and a street of homes built against the clock in Reconstructivism.
+
 A future is made like a style, but its entry stands in `FUTURES` in `js/styles/index.js`. The doors open in the order of that list, and `js/future.js` holds what each one whispers.
 
 ## Run it
@@ -78,6 +80,8 @@ Buildings, people, furniture, sounds and statues are made by code: there are no 
 | `js/styles/*.js` | One file for each style: its centre, mood, sound and crowd |
 | `js/grand/*.js` | One file for each style: its grand public buildings and street décor |
 | `js/life/<id>.js` | One file for each style: its two homes, its people and what they say, its works of art |
+| `js/extra/<id>.js` | For the four futures only: added buildings, homes, people and art, joined to the rest in `js/styles/index.js` |
+| `js/extra/room.js`, `js/panes.js` | A furnished public hall to build with, and the living screens of Bio-technology |
 | `js/life/more.js` | Two more people for each style |
 | `js/life/views.js` | Famous rooms inside the public buildings, with their text |
 | `js/home.js`, `js/furnish.js` | Shell of a house you can enter, and the furniture |
