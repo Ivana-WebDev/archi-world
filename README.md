@@ -121,4 +121,4 @@ To look at one spot while working on a style: `node tools/shoot.mjs gothic 2 --h
 
 The photographs in `visions/` are listed in `js/visions.js`. All are in the public domain except the whale by Whit Welles, CC BY 3.0. The other pictures there are views of the four worlds.
 
-The photographs in `art/` are in the public domain or under a Creative Commons licence: `js/photos.js` names the source page and licence of each, and the panel in the world links to it. three.js (`vendor/`) is MIT. The fonts are under the SIL Open Font Licence, with the texts in `fonts/`. The famous buildings are free interpretations in the spirit of the originals, not measured copies.
+The photographs in `art/` are in the public domain, under a Creative Commons licence, or free to use with credit: `js/photos.js` names the source page and licence of each, and the panel in the world links to it. three.js (`vendor/`) is MIT. The fonts are under the SIL Open Font Licence, with the texts in `fonts/`. The famous buildings are free interpretations in the spirit of the originals, not measured copies.
