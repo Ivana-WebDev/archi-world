@@ -79,7 +79,10 @@ for (const [id, p] of Object.entries(PHOTOS)) { const q = PICTURES[id] ??= { h: 
 function drawn(id) {
   const P = PICTURES[id], H = P.w > P.h * 3 ? 560 : 1100, c = document.createElement('canvas'), W = 100 * P.w / P.h; c.height = H; c.width = Math.round(H * P.w / P.h); const g = c.getContext('2d', { willReadFrequently: true }); g.scale(H / 100, H / 100); if (P.draw) P.draw(brush(g, W), rng(17)); else { g.fillStyle = PHOTOS[id].tone; g.fillRect(0, 0, W, 100); } return c;
 }
+// Behind the menu nobody can see a picture up close, so its photographs are only fetched once a world is walked into.
+let held = null;
+export function holdPhotos(on) { const list = held; held = on ? [] : null; return list ?? []; }
 export function paint(id) {
   const photo = PHOTOS[id], t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const show = image => { t.dispose(); t.image = image; t.needsUpdate = true; }; if (!photo) { show(drawn(id)); return t; }
-  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 4; g.fillStyle = photo.tone; g.fillRect(0, 0, 4, 4); show(c); const im = new Image(); im.onload = () => show(im); im.onerror = () => { photo.failed = true; show(drawn(id)); }; im.src = new URL(`../art/${id}.jpg`, import.meta.url).href; return t;
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 4; g.fillStyle = photo.tone; g.fillRect(0, 0, 4, 4); show(c); const im = new Image(); im.onload = () => show(im); im.onerror = () => { photo.failed = true; show(drawn(id)); }; const fetch = () => { im.src = new URL(`../art/${id}.jpg`, import.meta.url).href; }; if (held) held.push(fetch); else fetch(); return t;
 }

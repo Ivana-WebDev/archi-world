@@ -5,6 +5,7 @@ import { FACTS } from './styles/facts.js';
 import { future } from './future.js';
 import { CosmicShell } from './shell.js';
 import { Sky, U, inRoom } from './light.js';
+import { holdPhotos } from './paint.js';
 import { World, construct, LIMITS } from './world.js';
 import { Birds } from './nature.js';
 import { Crowd } from './people.js';
@@ -41,7 +42,7 @@ const meet = new Meet({ cam, ctl, view, calm, touch, onOpen: () => note(''), onC
 // ---------- entering a style ----------
 const dress = m => { for (const [k, v] of [['--plate', m.plate], ['--accent', m.accent], ['--face', `'${m.font}'`]]) document.body.style.setProperty(k, v); };
 async function enter(id, { quiet = false } = {}) {
-  if (busy) return; const m = ALL.find(s => s.id === id) ?? STYLES[0]; busy = true;
+  if (busy) return; const m = ALL.find(s => s.id === id) ?? STYLES[0]; busy = true; holdPhotos(quiet);
   if (!quiet) { dress(m); $('v-name').textContent = m.name; $('v-years').textContent = m.years; $('veil').classList.add('on'); await bar(5); await new Promise(r => setTimeout(r, calm ? 0 : 380)); }
   try {
     const st = await loadStyle(m.id); await Promise.all([`40px '${m.font}'`, ...st.fonts ?? []].map(f => document.fonts?.load(f).catch(() => {}))); await bar(18); const k = construct(st); await bar(48);
@@ -55,10 +56,12 @@ async function enter(id, { quiet = false } = {}) {
 }
 // A future lies between the last age and the first.
 const remembered = () => STYLES.some(s => s.id === saved('style')) ? saved('style') : 'renaissance', neighbour = d => { const at = STYLES.indexOf(meta), i = at < 0 ? d < 0 ? STYLES.length : -1 : at, n = STYLES[(i + d + STYLES.length) % STYLES.length]; startSound(); return enter(n.id); };
-$('line').innerHTML = STYLES.map(s => `<button class="era" data-id="${s.id}" style="--accent:${s.accent};background:${s.plate}"><img src="thumbs/${s.id}.jpg" alt="" loading="lazy" width="432" height="270"><b style="font-family:'${s.font}',serif">${s.name}</b><span>${s.years}</span></button>`).join('') + '<button class="era beyond"><i></i><b>And then?</b><span>Look into the future</span></button>';
+$('line').innerHTML = STYLES.map(s => `<button class="era" data-id="${s.id}" style="--accent:${s.accent};background:${s.plate}"><img data-src="thumbs/${s.id}.webp" alt="" width="432" height="270"><b style="font-family:'${s.font}',serif">${s.name}</b><span>${s.years}</span></button>`).join('') + '<button class="era beyond"><i></i><b>And then?</b><span>Look into the future</span></button>';
+// The browser's own lazy loading fetches nearly the whole row at once. This one fetches a picture when its card is about to come into view.
+const near = new IntersectionObserver(seen => { for (const { isIntersecting, target } of seen) if (isIntersecting) { target.src = target.dataset.src; near.unobserve(target); } }, { root: $('line'), rootMargin: '0px 240px' }); for (const im of $('line').querySelectorAll('img')) near.observe(im);
 const ahead = future({ root: $('future'), cover: $('cover'), worlds: FUTURES, onEnter: id => { startSound(); enter(id); }, onOpen: () => history.replaceState(null, '', '#future'), onClose: () => { history.replaceState(null, '', live ? '#' + meta.id : location.pathname + location.search); if (!world) enter(remembered(), { quiet: true }); } });
 // The way to the four futures leads through the cosmic shell. #shell in the address leads back to its door, for when the browser reloads the page after a yes to the camera.
-let resume = false; const shell = new CosmicShell({ root: $('shell'), view, renderer, calm, heard: () => saved('sound') !== '0', onStart: () => { resume = sound.on; sound.stop(); $('cover').inert = true; history.replaceState(null, '', '#shell'); }, onEnd: skipped => { if (resume) sound.start(); size(); if (!skipped) { $('future').style.transition = 'none'; setTimeout(() => { $('future').style.transition = ''; }, 100); /* the white outside is already the white around the doors */ } ahead.show(true); } }), look = () => shell.start(); $('ahead').onclick = look;
+let resume = false; const shell = new CosmicShell({ root: $('shell'), view, renderer, calm, heard: () => saved('sound') !== '0', onStart: () => { resume = sound.on; sound.stop(); $('cover').inert = true; history.replaceState(null, '', '#shell'); }, onEnd: skipped => { if (resume) sound.start(); size(); if (!skipped) { $('future').style.transition = 'none'; setTimeout(() => { $('future').style.transition = ''; }, 100); /* the white outside is already the white around the doors */ } ahead.show(true); } }), look = () => { ahead.load(); shell.start(); }; $('ahead').onclick = look;
 const startSound = () => { if (saved('sound') !== '0' && !sound.on) setSound(true); };
 $('line').addEventListener('click', e => { const b = e.target.closest('.era'); if (b?.dataset.id) { startSound(); enter(b.dataset.id); } else if (b) look(); });
 $('line').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const all = [...$('line').children], n = all[all.indexOf(document.activeElement) + d]; if (n) { e.preventDefault(); n.focus(); n.scrollIntoView({ inline: 'center', block: 'nearest' }); } });
