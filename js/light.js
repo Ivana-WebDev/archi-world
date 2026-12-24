@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { tex } from './textures.js';
 
-export const ROOMS = 8;
+export const ROOMS = 12;
 const  v4 = () => Array.from({ length: ROOMS }, () => new THREE.Vector4());
 export const U = { // shared by every material
   uVis: { value: null }, uVisMin: { value: new THREE.Vector3(-240, 0, -240) }, uVisSize: { value: new THREE.Vector3(480, 64, 480) }, uNoise: { value: null }, uBounce: { value: new THREE.Color() }, uDay: { value: 1 }, uLamp: { value: 0 }, uLit: { value: 0 }, uTime: { value: 0 }, uGlass: { value: 1 },
