@@ -1,5 +1,5 @@
 // The public places of Bio-technology: a hall that is one leaf, an institute that is one sea skeleton, warm pools, a stage in a flower,
-// a yard where houses are woven, a museum for the right angle and the last chimney.
+// a yard where houses are grown, a museum for the right angle and the last chimney.
 import { TAU } from '../parts.js';
 import { site } from '../civic.js';
 import { hang, exhibit } from '../home.js';
@@ -59,7 +59,7 @@ export default {
     ['The flower stage', [74, 2, -80], [106, 5, -86], 'It opens in the morning and closes at night. Concerts end when the petals say so.'],
     ['Museum of the Right Angle', [-76, 2, 67], [-98, 3, 74], 'The last white box, kept with love. A tree has asked it a question, and it had no answer.'],
     ['Inside the last white box', [-93.6, 2, 71.6], [-104, 1.9, 74.6], 'Children come here on school trips, and walk into the corners on purpose.'],
-    ['The growing yard', [-60, 2, 117], [-73, 2.6, 134], 'A house takes one summer. The spiders are machines, and the threads are alive.'],
+    ['The growing yard', [-60, 2, 117], [-73, 2.6, 134], 'A house takes one summer. The ring prints the first threads, and living roots do the rest.'],
     ['The last chimney', [60.5, 2, 93], [80, 15, 122], 'It smoked for a hundred and sixty years. Now it is the best address in the valley, if you are a stork.']],
   build(k) {
     k.inside = true;
@@ -99,9 +99,10 @@ export default {
     // ---------- growing yard ----------
     site(k, 'yard', -72, 132, 2.45, 34, 34, () => {
       k.keep(() => { k.mat(...EARTH).face(round(48, a => [Math.sin(a) * 13.5, .03, Math.cos(a) * 13.5]).slice(0, 48)); k.mat(...GLOW); for (const r of [8.6, 13.4]) k.tube(round(64, a => [Math.sin(a) * r, .06, Math.cos(a) * r]), .035, 4); }); const rad = plan(7, 6, .07, 3), P = dome(rad, 5.6, .42, .92), half = (u, v) => { const n = 20, a = (u * n + v * 9) % 1, b = (v * 9 - u * n + 60) % 1, d = Math.min(Math.abs(a - .5), Math.abs(b - .5)), edge = .5 + .2 * Math.sin(u * TAU + 1) - v, z = P(u, v), door = z[2] > 0 ? Math.hypot(z[0] / 1.3, z[1] / 2.9) - 1 : 9; return Math.min(v < .14 ? 1 : .5 - d - .37 + clamp(edge, 0, .5) * .22, edge * 2 + .5, door); };
-      skin(k, P, 150, 56, { v: [-.04, .97], t: .16, hole: half, out: ['living', '#e8caa0'], inn: ['living', '#d9b083'] }); ringSolid(k, rad, 4, { t: .5, gap: q => Math.abs(q) < .3, light: false }); k.at(0, 0, 1, 0, () => k.put('bt-weaver', 0, 0, 0)); k.put('bt-weaver', 9.6, 0, 3, -1.9); k.put('bt-weaver', -9.4, 0, 1, 1.7); k.put('bt-weaver', 5, 0, -9, -.4); for (const [x, z, a] of [[-6, 10.4, .4], [7, 10.8, 2]]) k.put('bt-spool', x, 0, z, a);
+      skin(k, P, 150, 56, { v: [-.04, .97], t: .16, hole: half, out: ['living', '#e8caa0'], inn: ['living', '#d9b083'] }); ringSolid(k, rad, 4, { t: .5, gap: q => Math.abs(q) < .3, light: false }); k.put('bt-loom', 9.6, 0, 3, -1.9); k.put('bt-loom', -9.4, 0, 1, 1.7); k.put('bt-stem', 4.2, 0, 9.4, .3);
+      // the printing ring rides up its five masts, a hand's width each day, and lays the threads on which the roots will climb
+      k.keep(() => { const Y = 4.7, Q = a => rad(a) * .93; k.mat(...PEARL).tube(round(80, a => [Math.sin(a) * (Q(a) + 1.5), Y, Math.cos(a) * (Q(a) + 1.5)]), .16, 9); k.mat(...GLOW).tube(round(80, a => [Math.sin(a) * (Q(a) + 1.32), Y - .02, Math.cos(a) * (Q(a) + 1.32)]), .03, 5); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + .63, r = Q(a) + 1.6, S = Math.sin(a), C = Math.cos(a); k.mat(...BARK).tube([[S * (r + 1.1), -.2, C * (r + 1.1)], [S * (r + .7), 2.4, C * (r + .7)], [S * r, Y, C * r], [S * (r - .5), Y + 2.6, C * (r - .5)]], .16, 9, .06); k.solid(S * (r + .9) - .3, C * (r + .9) - .3, S * (r + .9) + .3, C * (r + .9) + .3, 3, { light: false }); } for (let i = 0; i < 24; i++) { const a = i / 24 * TAU + .1, r = Q(a) + 1.35, e = P(a / TAU, Math.min(.9, .5 + .2 * Math.sin(a + 1) - .04)); k.mat('steel', '#d4d6d6').tube([[Math.sin(a) * r, Y, Math.cos(a) * r], [Math.sin(a) * (r - .3), Y - .22, Math.cos(a) * (r - .3)]], .05, 6, .02); k.mat(...AMBER).ball(Math.sin(a) * (r - .3), Y - .24, Math.cos(a) * (r - .3), .05, .05, .05, 6, 5); k.mat('cloth', '#ecd6a4').tube([[Math.sin(a) * (r - .3), Y - .24, Math.cos(a) * (r - .3)], e], .012, 4); } }); for (const [x, z, a] of [[-6, 10.4, .4], [7, 10.8, 2]]) k.put('bt-spool', x, 0, z, a);
     });
-    k.def('bt-weaver', k => { k.mat('gloss', '#f3dfbc').ball(0, 1.5, 0, .75, .55, .95, 20, 12); k.mat('dew', '#7fc0b4').ball(0, 1.62, .55, .5, .3, .5, 14, 9); k.mat(...GLOW); for (const s of [1, -1]) k.ball(s * .2, 1.7, 1.02, .06, .06, .03, 8, 6); for (let i = 0; i < 8; i++) { const s = i % 2 ? 1 : -1, a = (i / 2 | 0) * .62 - .9, X = Math.cos(a) * s, Z = Math.sin(a) + .1, up = i > 5 ? 1 : 0; k.mat('gold', '#c99a5a').tube([[X * .6, 1.5, Z * .7], [X * 1.4, 2.7, Z * 1.6], up ? [X * 1.5, 3.6, Z * 1.6 + 1] : [X * 2.2, 1.3, Z * 2.5], up ? [X * .6, 3.9, 2.9] : [X * 2.4, 0, Z * 2.8]], .075, 7, .03); k.mat('gloss', '#f3dfbc').ball(X * 1.4, 2.6, Z * 1.6, .12, .12, .12, 9, 6); } k.mat(...AMBER).ball(.34, 3.9, 2.9, .07, .07, .07, 7, 5); k.post(0, 0, 1.5, 2.2); }, 0);
     k.def('bt-spool', k => { k.mat(...WOOD); for (const y of [0, 1.35]) k.prism(26, .8, .8, y, y + .12, { smooth: true }); k.mat('cloth', '#ecd6a4').shell([[.42, .12], [.62, .3], [.66, .72], [.62, 1.15], [.42, 1.35]], { n: 24, flute: .015 }); k.mat(...GLOW).tube(Array.from({ length: 60 }, (_, i) => { const a = i * .62, t = i / 59; return [Math.sin(a) * (.64 + .04 * Math.sin(t * PI)), .2 + t * 1.05, Math.cos(a) * (.64 + .04 * Math.sin(t * PI))]; }), .02, 4); k.post(0, 0, .85, 1.5); }, 170);
     // ---------- the last chimney ----------
     site(k, 'chimney', 80, 122, 0, 18, 18, () => {

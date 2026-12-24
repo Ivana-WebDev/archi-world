@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { rng } from './kit.js';
 import { sheet } from './ads.js';
 import { boards, earth } from './boards.js';
+import { panes } from './panes.js';
 
 const N = 256;
 // Seamless cloud noise, 0..1, on a 256 grid.
@@ -97,7 +98,7 @@ const MAKE = {
   leaf: leafSpray(34, 9, 4.6, 46, [.86, 1, .5]), needle: leafSpray(70, 13, 1.8, 46, [.75, 1, .62]), blossom: leafSpray(60, 6, 5, 48, [1.1, .82, .92]),
   memphis: () => ({ map: painted(512, 512, [4, 4], g => { const R = rng(8); g.fillStyle = '#fbf4e6'; g.fillRect(0, 0, 512, 512); const c = ['#ef5b7b', '#23b5af', '#f6c338', '#2b2b33', '#6f63c9']; for (let i = 0; i < 90; i++) { const x = 20 + R() * 472, y = 20 + R() * 472; g.save(); g.translate(x, y); g.rotate(R() * 6.3); g.strokeStyle = g.fillStyle = c[i % 5]; g.lineWidth = 7; g.beginPath(); if (i % 3 === 0) { for (let q = 0; q < 5; q++) g.lineTo(q * 9 - 18, q % 2 ? 8 : -8); g.stroke(); } else if (i % 3 === 1) { g.moveTo(-10, 9); g.lineTo(10, 9); g.lineTo(0, -10); g.fill(); } else { g.arc(0, 0, 7, 0, 7); g.stroke(); } g.restore(); } }) }),
   info: () => boards('wide'), infoTall: () => boards('tall'), earth,
-  ads: () => sheet('wide'), adsTall: () => sheet('tall'),
+  panes, ads: () => sheet('wide'), adsTall: () => sheet('tall'),
   // The only blue sky in the city of Conformism: a printed ceiling.
   fakesky: () => ({ map: painted(512, 512, [40, 40], g => { const im = g.createImageData(512, 512); for (let y = 0, i = 0; y < 512; y++) for (let x = 0; x < 512; x++, i += 4) { const c = sm(.5, .68, at(C1, x / 2, y / 2) * .7 + at(C2, x / 2, y / 2) * .3); im.data[i] = 70 + 185 * c; im.data[i + 1] = 160 + 92 * c; im.data[i + 2] = 245 + 8 * c; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); }) }),
   squares: cells(2, 4, 1, (i, j) => (i + j) & 1 ? [40, 38, 44] : [244, 240, 232], .8),
