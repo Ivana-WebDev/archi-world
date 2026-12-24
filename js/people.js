@@ -6,31 +6,33 @@ import { patch } from './light.js';
 // Vertex colour carries tags instead of colour: r = body part, g = below the joint, b = which garment.
 const tag = (k, part, low, col) => { k.c = new THREE.Color(); k.c.r = part / 8; k.c.g = low; k.c.b = col / 8; };
 // robe: height of the hem above the ground, or 0 for trousers. hat: brim, top, turban, cap, or none.
+// A skirt (garment 7) carries its depth below the waist in g, so that it can swing with the stride and fold at the knee.
 function body(robe, hat) {
   const skirt = robe > 0;
   const k = new Kit(); k.mat('m'); const sq = (z, fn) => { const m = k.m; k.m = m.clone().multiply(new THREE.Matrix4().makeScale(1, 1, z)); fn(); k.m = m; };
-  tag(k, 0, 0, 2); k.ball(0, .93, 0, .165, .13, .125, 8, 6);
+  tag(k, 0, 0, 2); k.ball(0, .9, 0, .16, .12, .105, 10, 6);
   for (const s of [1, -1]) {
     const L = s > 0 ? 1 : 2, x = s * .09; tag(k, L, 0, skirt ? 0 : 2); k.tube([[x, .95, 0], [x, .72, .01], [x, .48, 0]], .088, 7, .062); tag(k, L, 1, skirt ? 0 : 2); k.tube([[x, .52, 0], [x, .3, -.012], [x, .07, 0]], .062, 7, skirt ? .04 : .056); tag(k, L, 1, 4); k.ball(x, .045, .05, .048, .045, .125, 7, 4);
     const A = s > 0 ? 3 : 4; tag(k, A, 0, 1); k.ball(s * .185, 1.41, 0, .065, .07, .07, 7, 5); k.tube([[s * .195, 1.42, 0], [s * .22, 1.28, 0], [s * .235, 1.14, 0]], .054, 6, .045); tag(k, A, 1, 1); k.tube([[s * .235, 1.16, 0], [s * .235, 1.02, .01], [s * .23, .9, .015]], .045, 6, .034); tag(k, A, 1, 0); k.ball(s * .23, .85, .02, .032, .055, .04, 6, 4);
   }
-  if (skirt) { tag(k, 0, 0, 2); sq(.8, () => k.lathe([[.2 + .11 * robe / .46 + (robe < .2 ? .06 : 0), robe], [.27, .66], [.2, .86], [.15, 1.02]], 12)); }
+  if (skirt) { tag(k, 0, 0, 7); const y0 = .86, C = k.zones.main.m.c, from = C.length; sq(.8, () => k.lathe([[.2 + .11 * robe / .46 + (robe < .2 ? .06 : 0), robe], ...(robe < .4 ? [[.28, .48]] : []), [.27, .66], [.2, y0], [.15, 1.02]], 14)); const P = k.zones.main.m.p; for (let i = from; i < C.length; i += 3) C[i + 1] = Math.min(1, Math.max(0, (y0 + .04 - P[i + 1]) / .9)); }
   tag(k, 0, 0, 1); sq(.64, () => k.lathe(skirt ? [[.15, .98], [.145, 1.08], [.175, 1.28], [.165, 1.42], [.08, 1.49]] : [[.172, .9], [.165, 1.05], [.19, 1.3], [.18, 1.42], [.08, 1.5]], 12));
   tag(k, 0, 0, 0); k.tube([[0, 1.45, 0], [0, 1.57, .012]], .05, 7); tag(k, 5, 0, 0); k.ball(0, 1.635, .015, .082, .115, .1, 10, 8); k.ball(0, 1.625, .115, .014, .022, .016, 5, 4); for (const s of [-1, 1]) k.ball(s * .083, 1.63, .01, .012, .025, .018, 5, 4);
   tag(k, 5, 0, 3); k.ball(0, 1.675, -.012, .092, .1, .108, 10, 7); if (skirt) k.ball(0, 1.57, -.07, .085, .16, .05, 8, 6);
   tag(k, 6, 0, 5); k.ball(0, 1.24, -.19, .14, .19, .09, 8, 6); tag(k, 7, 0, 6); if (hat === 'turban') k.ball(0, 1.73, 0, .13, .085, .135, 10, 6); else if (hat === 'cap') k.ball(0, 1.71, 0, .1, .07, .11, 10, 6); else { k.prism(12, .19, .18, 1.695, 1.71); k.prism(12, .105, .1, 1.71, hat === 'top' ? 1.93 : 1.81); }
   const b = k.zones.main.m, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('aTag', new THREE.Float32BufferAttribute(b.c, 3)); return g;
 }
-const HEAD = `attribute vec3 aTag; attribute vec4 iA; attribute vec3 iTop,iBot,iSkin,iHair; varying vec3 vCol;
+const HEAD = skirt => `attribute vec3 aTag; attribute vec4 iA; attribute vec3 iTop,iBot,iSkin,iHair; varying vec3 vCol;
   void rx(inout vec3 p,float py,float pz,float a){ float c=cos(a),s=sin(a),y=p.y-py,z=p.z-pz; p.y=py+y*c+z*s; p.z=pz+z*c-y*s; }
   void rz(inout vec3 p,float px,float py,float a){ float c=cos(a),s=sin(a),x=p.x-px,y=p.y-py; p.x=px+x*c-y*s; p.y=py+x*s+y*c; }
-  vec3 pose(vec3 p,float o){ float part=floor(aTag.r*8.+.5),low=aTag.g,s=sin(iA.x),c=cos(iA.x),m=iA.z,w=iA.y; bool sit=m>1.5&&m<2.5;
-    if(part==1.||part==2.){ float g=part==1.?1.:-1.; if(low>.5) rx(p,.5*o,0.,sit?-1.5:-max(0.,g*c)*.95*w-.04); rx(p,.93*o,0.,sit?1.5:g*s*.5*w); }
+  vec3 pose(vec3 p,float o){ float part=floor(aTag.r*8.+.5),low=aTag.g,s=sin(iA.x),c=cos(iA.x),m=iA.z,w=iA.y; bool sit=m>1.5&&m<2.5; const float K=${skirt ? '.56' : '1.'};
+    if(part==0.&&floor(aTag.b*8.+.5)==7.){ if(sit){ if(low>.42) rx(p,.5*o,0.,-1.5); if(low>.02) rx(p,.93*o,0.,1.5); } else if(o>.5) { p.z*=1.+low*abs(s)*w*1.1; p.y+=low*abs(s)*w*.03; } }
+    if(part==1.||part==2.){ float g=part==1.?1.:-1.; if(low>.5) rx(p,.5*o,0.,sit?-1.5:-max(0.,g*c)*.95*K*w-.04); rx(p,.93*o,0.,sit?1.5:g*s*.5*K*w); }
     if(part==3.||part==4.){ float g=part==3.?1.:-1.; if(low>.5) rx(p,1.15*o,0.,sit?1.3:(m>2.5?1.9:.22+.25*w)); if(m>.5&&m<1.5) rz(p,g*.19*o,1.42*o,g*(2.05+.12*s)); else rx(p,1.42*o,0.,sit?.45:(m>2.5?.75:-g*s*.42*w)); }
     float bag=mod(iA.w,2.),hat=floor(iA.w/2.); if(o>.5){ if(part==6.&&bag<.5) p=vec3(0.,1.2,0.); if(part==7.&&hat<.5) p=vec3(0.,1.6,0.);
       if(part==5.||part==7.) { rx(p,1.52,0.,m>2.5?.0:sin(iA.x*.13+iA.w)*.06); } p.y+=abs(c)*.03*w-.015*w; if(m>.5&&m<1.5) p.y+=max(0.,sin(iA.x*2.))*.07; if(sit) p.y-=.45; }
     return p; }`;
-const VERT = `transformed=pose(position,1.); { float q=floor(aTag.b*8.+.5); vCol=q<.5?iSkin:q<1.5?iTop:q<2.5?iBot:q<3.5?iHair:q<4.5?vec3(.05,.045,.04):q<5.5?vec3(.16,.1,.07):iTop*.6; }`;
+const VERT = `transformed=pose(position,1.); { float q=floor(aTag.b*8.+.5); vCol=q<.5?iSkin:q<1.5?iTop:q<2.5?iBot:q<3.5?iHair:q<4.5?vec3(.05,.045,.04):q<5.5?vec3(.16,.1,.07):q<6.5?iTop*.6:iBot; }`;
 
 const SKINS = ['#e8b996', '#d49a72', '#b97a52', '#8a5636', '#f0c8a8', '#6b4128'], HAIR = ['#1d1613', '#3b2618', '#6b4526', '#a88552', '#9a9690', '#2a1c14'];
 // Finds open spots and the clear straight lines between them, so walkers need no hand-drawn routes.
@@ -51,8 +53,8 @@ export class Crowd {
     this.mesh = [0, robe].map((rb, q) => {
       const L = this.list.filter(p => (p.rb ??= R() < robes ? 1 : 0) === q), n = L.length, g = body(rb, hat), at = (nm, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * s), s); g.setAttribute(nm, a); return a; }, A = at('iA', 4), cols = ['iTop', 'iBot', 'iSkin', 'iHair'].map(c => at(c, 3)), c = new THREE.Color();
       L.forEach((p, i) => { p.m = q; p.i2 = i; p.h = .94 + R() * .13 - (q ? .04 : 0); p.flags = (R() < bags && p.kind === 'walk' ? 1 : 0) + (R() < hats ? 2 : 0); const top = pick(q ? robeTops : tops), bot = q && R() < match ? top : pick(q ? robeBots : bots); [top, bot, pick(SKINS), pick(hair)].forEach((v, j) => { c.set(v); cols[j].setXYZ(i, c.r, c.g, c.b); }); });
-      const o = { vertexHead: HEAD, vertex: VERT, color: 'diffuseColor.rgb=vCol;', key: 'crowd' }, mat = patch(new THREE.MeshStandardMaterial({ roughness: .85 }), o), bc = mat.onBeforeCompile; mat.onBeforeCompile = s => { bc(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCol;'); s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal=pose(normal,0.);'); };
-      const m = new THREE.InstancedMesh(g, mat, Math.max(1, n)), d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.count = n; d.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT); }; m.customDepthMaterial = d; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return { m, A };
+      const o = { vertexHead: HEAD(q), vertex: VERT, color: 'diffuseColor.rgb=vCol;', key: 'crowd' + q }, mat = patch(new THREE.MeshStandardMaterial({ roughness: .85 }), o), bc = mat.onBeforeCompile; mat.onBeforeCompile = s => { bc(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCol;'); s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal=pose(normal,0.);'); };
+      const m = new THREE.InstancedMesh(g, mat, Math.max(1, n)), d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.count = n; d.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD(q)).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT); }; m.customDepthMaterial = d; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return { m, A };
     });
     this.o = new THREE.Object3D();
   }
