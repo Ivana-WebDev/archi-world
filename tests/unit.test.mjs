@@ -14,6 +14,12 @@ test('the page keeps to files that exist', () => { const html = readFileSync(at(
 
 test('every photograph is there, with its source and licence', () => { for (const [id, p] of Object.entries(PHOTOS)) { assert.ok(existsSync(at(`art/${id}.jpg`)), id); assert.match(p.source, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/, id); assert.ok(p.licence === 'Public domain' || (/^CC/.test(p.licence) && p.url && p.credit), id + ' needs a free licence and a credit'); assert.ok(p.ratio > .2 && p.ratio < 5, id); } });
 
+test('the cosmic shell narrows with every whorl, and its pictures are there and never flash three times a second', async () => {
+  const { IN, OUT } = await import('../js/shellform.js'), { BEATS, T } = await import('../js/shell.js'), { VISIONS, SOURCES } = await import('../js/visions.js');
+  for (const s of [IN, OUT]) for (let n = 1; n < s.turns; n++) { const span = m => { const p = [0, .25, .5, .75].map(a => s.point(m, a * Math.PI * 2, 0)); return [p[1][0] - p[3][0], p[2][1] - p[0][1]]; }, [a, b] = [span(n - 1), span(n)]; assert.ok(b[0] < a[0] && b[1] < a[1] && s.z(n + 1) - s.z(n) < s.z(n) - s.z(n - 1), 'whorl ' + n); }
+  for (let i = 1; i < BEATS.length; i++) assert.ok(BEATS[i] - BEATS[i - 1] > 1 / 2.9, 'beat ' + i); assert.equal(VISIONS.length, 4); const all = VISIONS.flatMap(v => v.pictures); for (const id of [...all, ...Object.keys(SOURCES)]) assert.ok(existsSync(at(`visions/${id}.jpg`)), id); for (const v of VISIONS) assert.ok(v.pictures.length >= 5 && v.from > T.dark && v.to < T.storm, v.id);
+});
+
 // Floods the ground outwards from the first place, moving exactly as the walker does, and returns the places it never reaches.
 function unreachable(ctl, places) {
   const S = .5, key = (i, j, y) => (i + 400) * 801 + j + 400 + Math.round(y / 1.5 + 8) * 1e6, todo = new Map(places.map((p, i) => [i, { x: p[1][0], z: p[1][2], y: ctl.ground(p[1][0], p[1][2], p[1][1] - 1) }]).filter(([i]) => !places[i][4])), s = todo.get(0), start = [Math.round(s.x / S), Math.round(s.z / S), s.y], seen = new Set([key(...start)]); let ring = [start];
